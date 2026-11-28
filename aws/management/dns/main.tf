@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    external = {
+      source  = "hashicorp/external"
+      version = "~> 2.3"
+    }
   }
 
   backend "s3" {
@@ -30,22 +34,30 @@ locals {
     oliverj_io      = { id = "Z3KSZF5UQKXK56", name = "oliverj.io" }
     oliverj_network = { id = "Z07934493FDLZPNLCLMJ", name = "oliverj.network" }
   }
+}
 
-  # Flatten the per-zone maps from records_*.tf into one map keyed by
-  # "<zone> <name> <TYPE>".
+# The zone files in zones/ are the source of truth. zone2json.py parses each
+# one (needs Python 3 with the packages in requirements.txt) and fails the
+# plan if a file does not parse.
+data "external" "zone" {
+  for_each = local.zones
+
+  program = [
+    "python3",
+    "${path.module}/zone2json.py",
+    "${path.module}/zones/${each.value.name}.zone",
+    each.value.name,
+  ]
+}
+
+locals {
+  # One map keyed by "<zone> <name> <TYPE>".
   records = merge([
-    for zone_key, zone_records in {
-      oliverj_io      = local.oliverj_io
-      oliverj_network = local.oliverj_network
-      } : {
-      for key, record in zone_records :
-      "${local.zones[zone_key].name} ${key}" => {
-        zone_id = local.zones[zone_key].id
-        fqdn = (
-          split(" ", key)[0] == "@"
-          ? local.zones[zone_key].name
-          : "${split(" ", key)[0]}.${local.zones[zone_key].name}"
-        )
+    for zone_key, zone in local.zones : {
+      for key, record in jsondecode(data.external.zone[zone_key].result.records) :
+      "${zone.name} ${key}" => {
+        zone_id = zone.id
+        fqdn    = split(" ", key)[0] == "@" ? zone.name : "${split(" ", key)[0]}.${zone.name}"
         type    = split(" ", key)[1]
         ttl     = record.ttl
         records = record.records

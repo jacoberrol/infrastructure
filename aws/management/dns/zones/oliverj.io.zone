@@ -1,0 +1,85 @@
+; DNS records for oliverj.io.
+;
+; To change DNS: edit this file, open a pull request, and merge it once the
+; "Terraform checks" status is green. Merging applies the change.
+;
+; Standard zone-file rules apply:
+;   - Names are relative to oliverj.io. Use @ for the zone itself.
+;   - Host names in values (CNAME, MX, ...) need a trailing dot, or they are
+;     treated as relative to oliverj.io.
+;   - Put TXT values in double quotes. Split values over 255 characters into
+;     several quoted strings on the same line.
+;
+; Not managed here: SOA and the zone's NS records, and the website's records
+; (@ and www A/AAAA plus its certificate validation CNAMEs), which belong to
+; the oliverj-site CloudFormation stack. Do not add those.
+
+$ORIGIN oliverj.io.
+$TTL 300
+
+@                                            300  IN  MX     10 mx01.mail.business.icloud.com.
+@                                            300  IN  MX     20 mx02.mail.business.icloud.com.
+@                                             60  IN  TXT    "v=spf1 include:businessmail.apple ~all"
+@                                             60  IN  TXT    "1909945f-b6a5-4e39-b780-a3960966fa42"
+@                                             60  IN  TXT    "MS=ms40135094"
+@                                             60  IN  TXT    "atlassian-domain-verification=a0Ijx5mHx/NHhda8wYbpKG3WW3HPSLHo5a7UrItOav1SZfbLEoDOlIDPlUmGaqXc"
+@                                             60  IN  TXT    "4fa9da4a873ac7a7c70c23c74672e898f60da380abad777af3d39cbc90674078"
+@                                             60  IN  TXT    "apple-domain-verification=YjdnWdLrpIqXqfvN"
+@                                             60  IN  TXT    "google-site-verification=VmIXhxgzgFeFrGTy_VF-7tyklQKiMD9WywZTSM5Y8uY"
+@                                             60  IN  TXT    "zoho-verification=zb08901256.zmverify.zoho.com"
+@                                             60  IN  TXT    "stripe-verification=3A49EA7EBA07E6868174F0508D243675799645B2F329CFF2E86C8CEAAF5FB2DF"
+
+_acme-challenge                              300  IN  TXT    "YoU2PyMGUn-38yrctYXaQBimX2ALW-5rgBdMxkYtpuM"
+
+_discord                                     300  IN  TXT    "dh=028c850241b354e98f924f2a637a6c6b9bd15ea2"
+_discord                                     300  IN  TXT    "dh=45e4bc94a8a09e528201fd98a80ff6c7f3efa272"
+
+sig1._domainkey                              300  IN  CNAME  sig1.dkim.oliverj.io.at.icloudmailadmin.com.
+
+_github-challenge-oliverj-io-org             300  IN  TXT    "8a3d0e88ad"
+
+auth                                        3600  IN  TXT    "MS=ms70791309"
+_4221d56c3f36d022ac2ab43c64aae29d.auth       300  IN  CNAME  _3c23bb4c3d6895bc86b68b494e4478b5.yzdtlljtvc.acm-validations.aws.
+
+chat                                         300  IN  A      99.103.208.5
+chat                                         300  IN  AAAA   2600:1702:67e0:5ea0:215:5dff:feb0:4519
+_c85b5e3f8d9f99fb06a18661a07ae1b9.chat      3600  IN  CNAME  BF47B2202B1DC37B6E7B025D19E1B8C6.17B1C4AC063B7E8650B7FC443951A050.26664849df98f0d.comodoca.com.
+
+datacircuit                                  300  IN  A      99.103.208.5
+datacircuit                                  300  IN  AAAA   2600:1702:67e0:5ea0:4f5e:a4db:5c21:2a96
+node.datacircuit                             300  IN  AAAA   2600:1702:67e0:5ea0:4f5e:a4db:5c21:2a96
+
+artifacts.dev                                300  IN  AAAA   2600:1702:67e0:5ea0:215:5dff:feb0:4518
+tc.dev                                       300  IN  AAAA   2600:1702:67e0:5ea0:215:5dff:feb0:4518
+
+_github-pages-challenge-oliverj-io.docs      300  IN  TXT    "13b5fca29691dfc78744a487ece822"
+_github-pages-challenge-olliejohnson.docs    300  IN  TXT    "930b55d42e8529b859fab0d9f76b72"
+
+_acme-challenge.home                         300  IN  CNAME  _acme-challenge.nqowdh1tygnfvhphf06jxkomzlaiplan.ui.nabu.casa.
+
+idms                                         300  IN  CNAME  us.kinde.com.
+_acme-challenge.idms                         300  IN  CNAME  _acme-challenge.1af50f724c960d70aeae982000ddbddd.oliverj.kinde.com.
+
+key                                          300  IN  AAAA   2600:1702:67e0:5ea0:215:5dff:feb0:4513
+
+_4f2b844024ca124b764d716671b39292.matrix     300  IN  CNAME  294530BCB9E7A682139A7A2D2F25B271.BEAD5DC15A7F8FFDB0F1411DFB831551.b2a35a4e68accd3.comodoca.com.
+
+media                                        300  IN  A      99.103.208.5
+
+_atproto.olliejohnson                        300  IN  TXT    "did=did:plc:kzmbc5a7f5jt6sgixkzq3fcg"
+
+clk._domainkey.pay                           300  IN  CNAME  dkim1.au6sl70gixp4.clerk.services.
+clk2._domainkey.pay                          300  IN  CNAME  dkim2.au6sl70gixp4.clerk.services.
+accounts.pay                                 300  IN  CNAME  accounts.clerk.services.
+clerk.pay                                    300  IN  CNAME  frontend-api.clerk.services.
+clkmail.pay                                  300  IN  CNAME  mail.au6sl70gixp4.clerk.services.
+clkmail2.pay                                 300  IN  CNAME  mail2.au6sl70gixp4.clerk.services.
+pdk1._domainkey.clkmail2.pay                 300  IN  CNAME  dkim3.au6sl70gixp4.clerk.services.
+pdk2._domainkey.clkmail2.pay                 300  IN  CNAME  dkim4.au6sl70gixp4.clerk.services.
+
+pds                                          300  IN  A      99.103.208.5
+pds                                          300  IN  TXT    "v=spf1 include:mta1.oliverj.io -all"
+*.pds                                        300  IN  A      99.103.208.5
+resend._domainkey.pds                        300  IN  TXT    "p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC4I7mqt8k5QzvNceYC7dfbprqN5VoVFe5TdNmjEtx0QX06FWWSgN7EAlvgWaOBebqffNQw9OrJbwrRU29iUlQl2+jJIf47df/bU3OL7JUjVtwPdMd9Ir5OhBW6H9kUaxfs2Gx/MdIRLwTDOQj/G6UigQPVIedJaOFpJhUECLCphwIDAQAB"
+send.pds                                     300  IN  MX     10 amazonses.com.
+send.pds                                     300  IN  TXT    "v=spf1 include:amazonses.com ~all"

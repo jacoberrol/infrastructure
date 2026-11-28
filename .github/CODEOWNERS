@@ -1,6 +1,7 @@
 # Everything needs the infra owner's review...
 * @jacoberrol
 
-# ...except DNS records. A pattern with no owner clears ownership, so
-# DNS-only pull requests can be merged without a code-owner review.
-/aws/management/dns/
+# ...except the DNS zone files. A pattern with no owner clears ownership, so
+# pull requests that only edit zone files can be merged without a code-owner
+# review. The Terraform and the converter script next to them stay owned.
+/aws/management/dns/zones/
