@@ -9,7 +9,7 @@ variable "github_repo" {
 }
 
 variable "apply_environment" {
-  description = "GitHub Actions environment that gates terraform apply. Configure it with required reviewers."
+  description = "GitHub Actions environment that terraform apply runs in. Restrict it to the main branch."
   type        = string
   default     = "production"
 }

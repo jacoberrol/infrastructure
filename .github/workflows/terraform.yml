@@ -1,9 +1,13 @@
 name: terraform
 
-# Pull requests plan every stack they touch. Merges to main apply them:
-# the DNS stack through the unreviewed `dns` environment with a role that can
+# Pull requests plan every stack they touch. Merges to main apply them, with
+# no further approval step: the review happens on the pull request (see
+# CODEOWNERS and the branch ruleset on main).
+#
+# The DNS stack applies through the `dns` environment with a role that can
 # only change DNS records, everything else through the `production`
-# environment, which requires the infra owner's approval.
+# environment with the admin role. Both environments only accept runs from
+# main.
 
 on:
   # No path filter on pull requests: the "Terraform checks" job below is a
