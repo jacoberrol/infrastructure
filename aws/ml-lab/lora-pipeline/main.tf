@@ -22,7 +22,7 @@ terraform {
   }
 }
 
-# Run with management-account credentials (the `legacy` SSO profile locally,
+# Run with management-account credentials (the `management` SSO profile locally,
 # the terraform-* roles in CI). The provider hops into jake-ml-lab from there.
 provider "aws" {
   region              = var.region

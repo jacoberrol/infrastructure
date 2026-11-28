@@ -3,4 +3,4 @@
 
 # ...except DNS records. A pattern with no owner clears ownership, so
 # DNS-only pull requests can be merged without a code-owner review.
-/aws/legacy/dns/
+/aws/management/dns/

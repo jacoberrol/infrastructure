@@ -22,7 +22,7 @@ variable "dns_environment" {
 variable "dns_state_prefix" {
   description = "State key prefix the DNS-only apply role may write."
   type        = string
-  default     = "aws/legacy/dns/"
+  default     = "aws/management/dns/"
 }
 
 data "aws_iam_policy_document" "assume_apply_dns" {
