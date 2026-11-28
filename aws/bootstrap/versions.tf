@@ -8,16 +8,16 @@ terraform {
     }
   }
 
-  # First apply runs with local state (the bucket doesn't exist yet).
-  # Then uncomment this block and run `terraform init -migrate-state`.
-  #
-  # backend "s3" {
-  #   bucket       = "tfstate-220580890051-us-east-1"
-  #   key          = "aws/bootstrap/terraform.tfstate"
-  #   region       = "us-east-1"
-  #   encrypt      = true
-  #   use_lockfile = true
-  # }
+  # This stack creates the bucket it stores its own state in. To rebuild from
+  # scratch: comment this block out, apply with local state, restore it, then
+  # run `terraform init -migrate-state`.
+  backend "s3" {
+    bucket       = "tfstate-220580890051-us-east-1"
+    key          = "aws/bootstrap/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 provider "aws" {
