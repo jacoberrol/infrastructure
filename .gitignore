@@ -7,3 +7,4 @@ crash.log
 *.pem
 .DS_Store
 KILL-LIST.md
+.claude/
