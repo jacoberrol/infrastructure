@@ -13,3 +13,13 @@ variable "apply_environment" {
   type        = string
   default     = "production"
 }
+
+variable "github_oidc_subject_prefix" {
+  description = "Prefix of the OIDC `sub` claim GitHub issues for this repository. Repositories created since 2026 use the immutable form with numeric owner and repo IDs; read it from `gh api repos/OWNER/REPO/actions/oidc/customization/sub`."
+  type        = string
+
+  validation {
+    condition     = startswith(var.github_oidc_subject_prefix, "repo:")
+    error_message = "Must start with \"repo:\"."
+  }
+}

@@ -43,7 +43,7 @@ data "aws_iam_policy_document" "assume_apply_dns" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:environment:${var.dns_environment}"]
+      values   = ["${var.github_oidc_subject_prefix}:environment:${var.dns_environment}"]
     }
   }
 }
