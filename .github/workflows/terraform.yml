@@ -6,10 +6,9 @@ name: terraform
 # environment, which requires the infra owner's approval.
 
 on:
+  # No path filter on pull requests: the "Terraform checks" job below is a
+  # required status check, so it has to report on every pull request.
   pull_request:
-    paths:
-      - "aws/**"
-      - ".github/workflows/terraform.yml"
   push:
     branches: [main]
     paths:
@@ -129,6 +128,22 @@ jobs:
             grep -E '^(Plan:|No changes)|^  # ' plan.txt || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    # Single stable check name for the branch ruleset. Passes when every plan
+    # passed, or when the pull request touches no stacks.
+    name: Terraform checks
+    needs: [stacks, plan]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          STACKS: ${{ needs.stacks.result }}
+          PLAN: ${{ needs.plan.result }}
+        run: |
+          echo "stacks=$STACKS plan=$PLAN"
+          [ "$STACKS" = success ] || exit 1
+          [ "$PLAN" = success ] || [ "$PLAN" = skipped ] || exit 1
 
   apply-infra:
     name: Apply ${{ matrix.stack }}
