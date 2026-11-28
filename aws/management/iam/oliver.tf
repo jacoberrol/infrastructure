@@ -71,10 +71,11 @@ data "aws_iam_policy_document" "oliver_guardrails" {
   statement {
     sid     = "ManageOwnPasswordAndMfa"
     actions = local.oliver_self_service_actions
+    # Passkeys and security keys are authorised against the user ARN, so no
+    # separate u2f resource is needed (and IAM rejects one).
     resources = [
       "arn:aws:iam::*:user/$${aws:username}",
       "arn:aws:iam::*:mfa/*",
-      "arn:aws:iam::*:u2f/user/$${aws:username}/*",
     ]
   }
 
