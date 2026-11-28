@@ -3,5 +3,6 @@
 
 # ...except the DNS zone files. A pattern with no owner clears ownership, so
 # pull requests that only edit zone files can be merged without a code-owner
-# review. The Terraform and the converter script next to them stay owned.
-/aws/management/dns/zones/
+# review. Only *.zone files are exempt: any other file in that folder, and the
+# Terraform and converter script next to it, stay owned.
+/aws/management/dns/zones/*.zone

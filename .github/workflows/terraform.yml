@@ -56,8 +56,27 @@ jobs:
         run: |
           set -euo pipefail
 
-          # A stack is any directory under aws/ that holds .tf files.
-          every=$(git ls-files 'aws/*.tf' 'aws/**/*.tf' | xargs -n1 dirname | sort -u)
+          # A stack is a directory under aws/ that holds .tf files and is not
+          # inside another stack. Nested directories belong to the stack above
+          # them, so a .tf file dropped into e.g. dns/zones/ can never become
+          # its own stack and be applied with the admin role.
+          dirs=$(git ls-files 'aws/*.tf' 'aws/**/*.tf' | xargs -n1 dirname | sort -u)
+          every=$(while read -r dir; do
+            parent=$(dirname "$dir"); nested=false
+            while [ "$parent" != "." ] && [ "$parent" != "aws" ]; do
+              if grep -qx "$parent" <<<"$dirs"; then nested=true; break; fi
+              parent=$(dirname "$parent")
+            done
+            if [ "$nested" = false ]; then echo "$dir"; fi
+          done <<<"$dirs")
+
+          # The zones folder can be merged without review, so it may hold
+          # nothing but zone files.
+          stray=$(git ls-files "$DNS_STACK/zones" | grep -v '\.zone$' || true)
+          if [ -n "$stray" ]; then
+            echo "::error::Only .zone files are allowed in $DNS_STACK/zones: $stray"
+            exit 1
+          fi
 
           if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
             changed_files=$(git ls-files)

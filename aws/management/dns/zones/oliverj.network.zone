@@ -26,6 +26,6 @@ _acme-challenge.github    300  IN  TXT    "7IGWnfNczB_F_OdLKMpyuEi6w7bRRyl_DThGA
 admin.netplay             300  IN  CNAME  netplay.exe.xyz.
 relay.netplay             300  IN  CNAME  netplay.exe.xyz.
 
-poke                      300  IN  CNAME  poke-proxy.exe.xyz.
+poke                      600  IN  CNAME  poke-proxy.exe.xyz.
 
 verify.safeload           300  IN  A      99.103.208.5

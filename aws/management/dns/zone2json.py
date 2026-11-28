@@ -33,7 +33,11 @@ def main():
     origin = dns.name.from_text(zone_name)
     # check_origin=False: the file does not need SOA/NS records, which
     # Route 53 manages itself.
-    zone = dns.zone.from_file(path, origin=origin, relativize=False, check_origin=False)
+    # allow_include=False: a zone file must not pull in other files from the
+    # machine running the plan.
+    zone = dns.zone.from_file(
+        path, origin=origin, relativize=False, check_origin=False, allow_include=False
+    )
 
     records = {}
     for name, rdataset in zone.iterate_rdatasets():
