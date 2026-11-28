@@ -1,0 +1,143 @@
+name: drift
+
+# Nightly check that AWS still matches the code. Plans every stack with the
+# read-only role; a stack with pending changes (someone changed something in
+# the console, or a merge failed to apply) fails its job, and a "Drift
+# detected" issue is opened or updated. The issue is closed again once a run
+# comes back clean.
+
+on:
+  schedule:
+    - cron: "17 11 * * *" # daily, 11:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "0"
+  TERRAFORM_VERSION: "1.15.8"
+  PLAN_ROLE: arn:aws:iam::220580890051:role/terraform-plan
+  TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+  # Plans reach member accounts through a read-only role.
+  TF_VAR_assume_role_arn: arn:aws:iam::141353495183:role/terraform-plan
+  # Logs and issues are public, so strip anything email-shaped.
+  REDACT: 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/<redacted-email>/g'
+
+jobs:
+  stacks:
+    name: Find stacks
+    runs-on: ubuntu-latest
+    outputs:
+      all: ${{ steps.find.outputs.all }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: find
+        run: |
+          set -euo pipefail
+          # Same rule as terraform.yml: a stack is a directory under aws/ with
+          # .tf files that is not nested inside another stack.
+          dirs=$(git ls-files 'aws/*.tf' 'aws/**/*.tf' | xargs -n1 dirname | sort -u)
+          every=$(while read -r dir; do
+            parent=$(dirname "$dir"); nested=false
+            while [ "$parent" != "." ] && [ "$parent" != "aws" ]; do
+              if grep -qx "$parent" <<<"$dirs"; then nested=true; break; fi
+              parent=$(dirname "$parent")
+            done
+            if [ "$nested" = false ]; then echo "$dir"; fi
+          done <<<"$dirs")
+          echo "all=$(jq -Rnc '[inputs | select(length > 0)]' <<<"$every")" >> "$GITHUB_OUTPUT"
+
+  drift:
+    name: Drift ${{ matrix.stack }}
+    needs: stacks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: ${{ fromJSON(needs.stacks.outputs.all) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ env.PLAN_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Install the stack's Python requirements
+        if: hashFiles(format('{0}/requirements.txt', matrix.stack)) != ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes -r requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - run: terraform init -lockfile=readonly
+      - name: terraform plan
+        env:
+          STACK: ${{ matrix.stack }}
+        run: |
+          set +e -o pipefail
+          terraform plan -no-color -detailed-exitcode -lock-timeout=5m 2>&1 | sed -u -E "$REDACT" | tee plan.txt
+          code=${PIPESTATUS[0]}
+          case "$code" in
+            0) verdict="no drift" ;;
+            2) verdict="DRIFT: AWS no longer matches the code" ;;
+            *) verdict="ERROR: plan failed" ;;
+          esac
+          {
+            echo "### \`${STACK}\`: ${verdict}"
+            echo '```'
+            grep -E '^(Plan:|No changes|Error)|^  # ' plan.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+  report:
+    name: Report
+    needs: drift
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Drift detected"
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
+            --jq '.jobs[] | select(.name | startswith("Drift ")) | select(.conclusion != "success") | "- `\(.name | sub("^Drift "; ""))` (\(.conclusion))"')
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+
+          if [ -z "$failed" ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "Resolved: every stack matched AWS in $RUN_URL"
+            fi
+            echo "No drift."
+            exit 0
+          fi
+
+          body=$(printf 'These stacks did not plan clean in %s:\n\n%s\n\nOpen the run and read each failed job'"'"'s summary. "DRIFT" means AWS was changed outside Terraform (or a merge never applied): either revert it in AWS or update the code to match. "ERROR" means the plan itself failed.\n' "$RUN_URL" "$failed")
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+          exit 1
