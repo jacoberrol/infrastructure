@@ -1,0 +1,31 @@
+; DNS records for oliverj.network.
+;
+; To change DNS: edit this file, open a pull request, and merge it once the
+; "Terraform checks" status is green. Merging applies the change.
+;
+; Standard zone-file rules apply:
+;   - Names are relative to oliverj.network. Use @ for the zone itself.
+;   - Host names in values (CNAME, MX, ...) need a trailing dot, or they are
+;     treated as relative to oliverj.network.
+;   - Put TXT values in double quotes. Split values over 255 characters into
+;     several quoted strings on the same line.
+;
+; Not managed here: SOA and the zone's NS records, and the website's records
+; (@ and www A/AAAA plus its certificate validation CNAMEs), which belong to
+; the oliverj-site CloudFormation stack. Do not add those.
+
+$ORIGIN oliverj.network.
+$TTL 300
+
+_gh-oliverj-io-o          300  IN  TXT    "9f1643897f"
+
+github                    300  IN  A      99.103.208.5
+*.github                  300  IN  A      99.103.208.5
+_acme-challenge.github    300  IN  TXT    "7IGWnfNczB_F_OdLKMpyuEi6w7bRRyl_DThGArX8Aew"
+
+admin.netplay             300  IN  CNAME  netplay.exe.xyz.
+relay.netplay             300  IN  CNAME  netplay.exe.xyz.
+
+poke                      300  IN  CNAME  poke-proxy.exe.xyz.
+
+verify.safeload           300  IN  A      99.103.208.5
