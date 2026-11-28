@@ -27,12 +27,15 @@ env:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "0"
   TERRAFORM_VERSION: "1.15.8"
-  DNS_STACK: aws/legacy/dns
+  DNS_STACK: aws/management/dns
   PLAN_ROLE: arn:aws:iam::220580890051:role/terraform-plan
   APPLY_ROLE: arn:aws:iam::220580890051:role/terraform-apply
   APPLY_DNS_ROLE: arn:aws:iam::220580890051:role/terraform-apply-dns
   # Budget alert address. Kept out of the code because this repo is public.
   TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+  # Logs are public. Terraform prints old values of changed attributes, which
+  # GitHub's secret masking does not cover, so strip anything email-shaped.
+  REDACT: 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/<redacted-email>/g'
 
 jobs:
   stacks:
@@ -119,7 +122,7 @@ jobs:
           STACK: ${{ matrix.stack }}
         run: |
           set -o pipefail
-          terraform plan -no-color -lock-timeout=5m | tee plan.txt
+          terraform plan -no-color -lock-timeout=5m 2>&1 | sed -u -E "$REDACT" | tee plan.txt
           {
             echo "### Plan: \`${STACK}\`"
             echo '```'
@@ -155,7 +158,10 @@ jobs:
           role-to-assume: ${{ env.APPLY_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
       - run: terraform init -lockfile=readonly
-      - run: terraform apply -auto-approve -no-color -lock-timeout=5m
+      - name: terraform apply
+        run: |
+          set -o pipefail
+          terraform apply -auto-approve -no-color -lock-timeout=5m 2>&1 | sed -u -E "$REDACT"
 
   apply-dns:
     name: Apply DNS
@@ -168,7 +174,7 @@ jobs:
       id-token: write
     defaults:
       run:
-        working-directory: aws/legacy/dns
+        working-directory: aws/management/dns
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -180,4 +186,7 @@ jobs:
           role-to-assume: ${{ env.APPLY_DNS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
       - run: terraform init -lockfile=readonly
-      - run: terraform apply -auto-approve -no-color -lock-timeout=5m
+      - name: terraform apply
+        run: |
+          set -o pipefail
+          terraform apply -auto-approve -no-color -lock-timeout=5m 2>&1 | sed -u -E "$REDACT"
