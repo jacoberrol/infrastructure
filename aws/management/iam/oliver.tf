@@ -1,19 +1,10 @@
-# Oliver's console user: view-only, and only once MFA is set up.
+# Oliver's console user: read-only, and only once MFA is set up.
 #
 # He changes DNS through pull requests (aws/management/dns), not the console.
-# This login exists so he can see and confirm what those changes created.
+# This login exists so he can see and confirm what those changes created, and
+# manage his own password and MFA devices.
 #
 # The console password is not managed here; it is whatever he last set.
-
-import {
-  to = aws_iam_user.oliver
-  id = "oliverj.aws"
-}
-
-import {
-  to = aws_iam_group.oliver
-  id = "OliverAwsAccess"
-}
 
 resource "aws_iam_user" "oliver" {
   name = "oliverj.aws"
@@ -33,9 +24,10 @@ resource "aws_iam_user_group_membership" "oliver" {
 resource "aws_iam_group_policy_attachments_exclusive" "oliver" {
   group_name = aws_iam_group.oliver.name
 
+  # ReadOnlyAccess covers every service's read calls, including Route 53 and
+  # his own IAM profile. ViewOnlyAccess was too thin for the console.
   policy_arns = [
-    "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess",
-    "arn:aws:iam::aws:policy/AmazonRoute53ReadOnlyAccess",
+    "arn:aws:iam::aws:policy/ReadOnlyAccess",
   ]
 }
 
@@ -46,47 +38,55 @@ resource "aws_iam_user_policy_attachments_exclusive" "oliver" {
   policy_arns = []
 }
 
-data "aws_iam_policy_document" "require_mfa" {
+locals {
+  # What he may do to his own login.
+  oliver_self_service_actions = [
+    "iam:ChangePassword",
+    "iam:CreateVirtualMFADevice",
+    "iam:EnableMFADevice",
+    "iam:ResyncMFADevice",
+    "iam:DeactivateMFADevice",
+    "iam:DeleteVirtualMFADevice",
+  ]
+
+  # Read calls the console's "Security credentials" page makes. Allowed even
+  # before MFA so the page works well enough to register a device.
+  oliver_profile_read_actions = [
+    "iam:GetUser",
+    "iam:GetLoginProfile",
+    "iam:GetAccountPasswordPolicy",
+    "iam:GetAccountSummary",
+    "iam:ListAccountAliases",
+    "iam:ListMFADevices",
+    "iam:ListVirtualMFADevices",
+    "iam:ListAccessKeys",
+    "iam:ListSigningCertificates",
+    "iam:ListSSHPublicKeys",
+    "iam:ListServiceSpecificCredentials",
+    "iam:ListUserTags",
+  ]
+}
+
+data "aws_iam_policy_document" "oliver_guardrails" {
   statement {
-    sid = "ManageOwnPasswordAndMfa"
-    actions = [
-      "iam:ChangePassword",
-      "iam:GetUser",
-      "iam:CreateVirtualMFADevice",
-      "iam:EnableMFADevice",
-      "iam:ListMFADevices",
-      "iam:ResyncMFADevice",
-    ]
+    sid     = "ManageOwnPasswordAndMfa"
+    actions = local.oliver_self_service_actions
     resources = [
       "arn:aws:iam::*:user/$${aws:username}",
       "arn:aws:iam::*:mfa/*",
+      "arn:aws:iam::*:u2f/user/$${aws:username}/*",
     ]
   }
 
-  statement {
-    sid = "ListForMfaSetup"
-    actions = [
-      "iam:GetAccountPasswordPolicy",
-      "iam:ListVirtualMFADevices",
-    ]
-    resources = ["*"]
-  }
-
-  # Until he signs in with MFA, everything except setting MFA up is denied.
+  # Until he signs in with MFA, everything except viewing his profile and
+  # registering a device is denied.
   statement {
     sid    = "DenyEverythingElseWithoutMfa"
     effect = "Deny"
-    not_actions = [
-      "iam:ChangePassword",
-      "iam:GetUser",
-      "iam:GetAccountPasswordPolicy",
-      "iam:CreateVirtualMFADevice",
-      "iam:EnableMFADevice",
-      "iam:ListMFADevices",
-      "iam:ListVirtualMFADevices",
-      "iam:ResyncMFADevice",
-      "sts:GetSessionToken",
-    ]
+    not_actions = concat(
+      ["iam:ChangePassword", "iam:CreateVirtualMFADevice", "iam:EnableMFADevice", "iam:ResyncMFADevice", "sts:GetSessionToken"],
+      local.oliver_profile_read_actions,
+    )
     resources = ["*"]
 
     condition {
@@ -95,10 +95,24 @@ data "aws_iam_policy_document" "require_mfa" {
       values   = ["false"]
     }
   }
+
+  # Terraform state can hold sensitive values, so keep it out of the
+  # otherwise account-wide read access.
+  statement {
+    sid       = "DenyReadingTerraformState"
+    effect    = "Deny"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = ["arn:aws:s3:::tfstate-220580890051-us-east-1/*"]
+  }
 }
 
-resource "aws_iam_group_policy" "oliver_require_mfa" {
+resource "aws_iam_group_policy" "oliver_guardrails" {
   name   = "require-mfa"
   group  = aws_iam_group.oliver.name
-  policy = data.aws_iam_policy_document.require_mfa.json
+  policy = data.aws_iam_policy_document.oliver_guardrails.json
+}
+
+moved {
+  from = aws_iam_group_policy.oliver_require_mfa
+  to   = aws_iam_group_policy.oliver_guardrails
 }
