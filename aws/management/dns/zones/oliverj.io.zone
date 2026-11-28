@@ -39,7 +39,6 @@ sig1._domainkey                              300  IN  CNAME  sig1.dkim.oliverj.i
 _github-challenge-oliverj-io-org             300  IN  TXT    "8a3d0e88ad"
 
 auth                                        3600  IN  TXT    "MS=ms70791309"
-_4221d56c3f36d022ac2ab43c64aae29d.auth       300  IN  CNAME  _3c23bb4c3d6895bc86b68b494e4478b5.yzdtlljtvc.acm-validations.aws.
 
 chat                                         300  IN  A      99.103.208.5
 chat                                         300  IN  AAAA   2600:1702:67e0:5ea0:215:5dff:feb0:4519
