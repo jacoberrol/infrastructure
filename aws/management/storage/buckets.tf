@@ -4,7 +4,7 @@
 
 # ---------------------------------------------------------------------------
 # oliverj.io -- the old, pre-CloudFront copy of the site (its CodePipeline
-# deployer is gone). Public-read bucket policy plus static-website hosting.
+# deployer is gone).
 # ---------------------------------------------------------------------------
 
 import {
@@ -37,142 +37,60 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "oliverj_io" {
   }
 }
 
-import {
-  to = aws_s3_bucket_policy.oliverj_io
-  id = "oliverj.io"
-}
-
-resource "aws_s3_bucket_policy" "oliverj_io" {
+# Made private 2026-11-28 pending deletion (reminder set for 2026-12-28):
+# public-read policy and website hosting removed, public access blocked.
+resource "aws_s3_bucket_public_access_block" "oliverj_io" {
   bucket = aws_s3_bucket.oliverj_io.id
 
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Sid       = "AddPerm"
-      Effect    = "Allow"
-      Principal = "*"
-      Action    = "s3:GetObject"
-      Resource  = "arn:aws:s3:::oliverj.io/*"
-    }]
-  })
-}
-
-import {
-  to = aws_s3_bucket_website_configuration.oliverj_io
-  id = "oliverj.io"
-}
-
-resource "aws_s3_bucket_website_configuration" "oliverj_io" {
-  bucket = aws_s3_bucket.oliverj_io.id
-
-  index_document {
-    suffix = "index.html"
-  }
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
 }
 
 # ---------------------------------------------------------------------------
-# oliverjohnson -- a 2016 one-page site (index.html + one photo). Public-read
-# bucket policy, static-website hosting, and a legacy ACL that also lets
-# everyone read the ACL itself.
+# oliverjohnson -- a 2016 one-page site, deleted 2026-11-28. Dropped from
+# state here (it isn't empty, so Terraform can't destroy it) and then
+# deleted by hand.
 # ---------------------------------------------------------------------------
 
-import {
-  to = aws_s3_bucket.oliverjohnson
-  id = "oliverjohnson"
-}
-
-resource "aws_s3_bucket" "oliverjohnson" {
-  bucket = "oliverjohnson"
+removed {
+  from = aws_s3_bucket.oliverjohnson
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
   }
 }
 
-import {
-  to = aws_s3_bucket_server_side_encryption_configuration.oliverjohnson
-  id = "oliverjohnson"
-}
+removed {
+  from = aws_s3_bucket_server_side_encryption_configuration.oliverjohnson
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "oliverjohnson" {
-  bucket = aws_s3_bucket.oliverjohnson.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-    bucket_key_enabled       = false
-    blocked_encryption_types = ["SSE-C"]
+  lifecycle {
+    destroy = false
   }
 }
 
-import {
-  to = aws_s3_bucket_policy.oliverjohnson
-  id = "oliverjohnson"
-}
+removed {
+  from = aws_s3_bucket_policy.oliverjohnson
 
-resource "aws_s3_bucket_policy" "oliverjohnson" {
-  bucket = aws_s3_bucket.oliverjohnson.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Id      = "Policy1463280133619"
-    Statement = [{
-      Sid       = "Stmt1463280130312"
-      Effect    = "Allow"
-      Principal = { AWS = "*" }
-      Action    = "s3:GetObject"
-      Resource  = "arn:aws:s3:::oliverjohnson/*"
-    }]
-  })
-}
-
-import {
-  to = aws_s3_bucket_website_configuration.oliverjohnson
-  id = "oliverjohnson"
-}
-
-resource "aws_s3_bucket_website_configuration" "oliverjohnson" {
-  bucket = aws_s3_bucket.oliverjohnson.id
-
-  index_document {
-    suffix = "index.html"
+  lifecycle {
+    destroy = false
   }
 }
 
-# Non-default ACL: the owner's permissions are granted one by one rather than
-# as FULL_CONTROL, and AllUsers has READ_ACP. Recorded exactly as found.
-import {
-  to = aws_s3_bucket_acl.oliverjohnson
-  id = "oliverjohnson"
+removed {
+  from = aws_s3_bucket_website_configuration.oliverjohnson
+
+  lifecycle {
+    destroy = false
+  }
 }
 
-resource "aws_s3_bucket_acl" "oliverjohnson" {
-  bucket = aws_s3_bucket.oliverjohnson.id
+removed {
+  from = aws_s3_bucket_acl.oliverjohnson
 
-  access_control_policy {
-    owner {
-      id = data.aws_canonical_user_id.current.id
-    }
-
-    dynamic "grant" {
-      for_each = toset(["READ", "WRITE", "READ_ACP", "WRITE_ACP"])
-      content {
-        permission = grant.value
-        grantee {
-          type = "CanonicalUser"
-          id   = data.aws_canonical_user_id.current.id
-        }
-      }
-    }
-
-    grant {
-      permission = "READ_ACP"
-      grantee {
-        type = "Group"
-        uri  = "http://acs.amazonaws.com/groups/global/AllUsers"
-      }
-    }
+  lifecycle {
+    destroy = false
   }
 }
 
