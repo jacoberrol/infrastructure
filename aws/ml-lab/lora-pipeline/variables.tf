@@ -29,6 +29,7 @@ variable "modal_environment" {
 variable "alert_email" {
   description = "Email for budget alarms. No default: this repo is public. Set TF_VAR_alert_email or a gitignored *.auto.tfvars."
   type        = string
+  sensitive   = true # keeps the address out of public CI plan output
 }
 
 variable "monthly_budget_usd" {
