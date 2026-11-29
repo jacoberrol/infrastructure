@@ -96,72 +96,30 @@ removed {
 
 # ---------------------------------------------------------------------------
 # codepipeline-us-west-2-988370356603 -- artifact store for the deleted
-# oliverj.io CodePipeline. Private; its policy only denies unencrypted
-# uploads and non-TLS access.
+# oliverj.io CodePipeline, deleted 2026-11-28. Dropped from state here (it
+# isn't empty, so Terraform can't destroy it) and then deleted by hand.
 # ---------------------------------------------------------------------------
 
-import {
-  to = aws_s3_bucket.codepipeline_artifacts
-  id = "codepipeline-us-west-2-988370356603"
-}
-
-resource "aws_s3_bucket" "codepipeline_artifacts" {
-  bucket = "codepipeline-us-west-2-988370356603"
+removed {
+  from = aws_s3_bucket.codepipeline_artifacts
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
   }
 }
 
-import {
-  to = aws_s3_bucket_server_side_encryption_configuration.codepipeline_artifacts
-  id = "codepipeline-us-west-2-988370356603"
-}
+removed {
+  from = aws_s3_bucket_server_side_encryption_configuration.codepipeline_artifacts
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "codepipeline_artifacts" {
-  bucket = aws_s3_bucket.codepipeline_artifacts.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-    bucket_key_enabled       = false
-    blocked_encryption_types = ["SSE-C"]
+  lifecycle {
+    destroy = false
   }
 }
 
-import {
-  to = aws_s3_bucket_policy.codepipeline_artifacts
-  id = "codepipeline-us-west-2-988370356603"
-}
+removed {
+  from = aws_s3_bucket_policy.codepipeline_artifacts
 
-resource "aws_s3_bucket_policy" "codepipeline_artifacts" {
-  bucket = aws_s3_bucket.codepipeline_artifacts.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Id      = "SSEAndSSLPolicy"
-    Statement = [
-      {
-        Sid       = "DenyUnEncryptedObjectUploads"
-        Effect    = "Deny"
-        Principal = "*"
-        Action    = "s3:PutObject"
-        Resource  = "arn:aws:s3:::codepipeline-us-west-2-988370356603/*"
-        Condition = {
-          StringNotEquals = { "s3:x-amz-server-side-encryption" = "aws:kms" }
-        }
-      },
-      {
-        Sid       = "DenyInsecureConnections"
-        Effect    = "Deny"
-        Principal = "*"
-        Action    = "s3:*"
-        Resource  = "arn:aws:s3:::codepipeline-us-west-2-988370356603/*"
-        Condition = {
-          Bool = { "aws:SecureTransport" = "false" }
-        }
-      },
-    ]
-  })
+  lifecycle {
+    destroy = false
+  }
 }
