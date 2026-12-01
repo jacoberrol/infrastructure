@@ -12,7 +12,9 @@
 ;
 ; Not managed here: SOA and the zone's NS records, and the website's records
 ; (@ and www A/AAAA plus its certificate validation CNAMEs), which belong to
-; the oliverj-site CloudFormation stack. Do not add those.
+; the oliverj-site CloudFormation stack. Do not add those. Also not here: dl
+; (the downloads site) and its certificate validation CNAME, which belong to
+; aws/management/downloads.
 
 $ORIGIN oliverj.io.
 $TTL 300
