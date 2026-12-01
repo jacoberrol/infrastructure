@@ -5,6 +5,9 @@
 # manage his own password and MFA devices.
 #
 # The console password is not managed here; it is whatever he last set.
+#
+# His write access to the downloads bucket is an extra inline policy on this
+# group, managed in aws/management/downloads.
 
 resource "aws_iam_user" "oliver" {
   name = "oliverj.aws"
