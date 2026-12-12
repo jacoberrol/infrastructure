@@ -103,7 +103,9 @@ template:
           {% set t = states('sensor.m57_next_bus') %}
           {% if t in ['unknown', 'unavailable', 'none', ''] %}{{ none }}
           {% else %}{{ [((as_datetime(t) - now()).total_seconds() / 60) | round(0) | int, 0] | max }}{% endif %}
-      - name: M57 glance
+      # Shown as the widget title, so just the route. The entity id stays
+      # sensor.m57_glance (registry, via unique_id).
+      - name: M57
         unique_id: m57_glance
         icon: mdi:bus
         state: >-
