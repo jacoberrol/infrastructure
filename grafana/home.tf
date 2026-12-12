@@ -31,7 +31,7 @@ resource "grafana_rule_group" "home" {
     }
 
     notification_settings {
-      contact_point = grafana_apps_notifications_receiver_v1beta1.email.spec.title
+      contact_point = grafana_contact_point.email.name
     }
 
     data {

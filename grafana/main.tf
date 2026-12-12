@@ -39,20 +39,19 @@ data "grafana_data_source" "prometheus" {
   uid = "grafanacloud-prom"
 }
 
-# Contact point ("receiver") that rules notify directly through
-# notification_settings, so the stack-wide notification policy tree is left
-# alone (managing it would take over every route, including Grafana Cloud's
-# own defaults).
-resource "grafana_apps_notifications_receiver_v1beta1" "email" {
-  metadata {
-    uid = "terraform-email"
-  }
-  spec {
-    title = "email (terraform)"
-    email_v1 {
-      uid          = "terraform-email"
-      addresses    = [var.alert_email]
-      single_email = true
-    }
+# Contact point that rules notify directly through notification_settings, so
+# the stack-wide notification policy tree is left alone (managing it would take
+# over every route, including Grafana Cloud's own defaults).
+#
+# grafana_contact_point is deprecated in provider 5.x in favour of
+# grafana_apps_notifications_receiver_v1beta1, but that App Platform API
+# returns 403 for this stack's Admin service account (tried 2026-12-12).
+# Migrate when it works; the legacy API is due for removal in Grafana 14.
+resource "grafana_contact_point" "email" {
+  name = "email (terraform)"
+
+  email {
+    addresses    = [var.alert_email]
+    single_email = true
   }
 }
