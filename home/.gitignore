@@ -1,0 +1,11 @@
+# Never commit device secrets or runtime state, even if copied here by hand.
+homeassistant/secrets.yaml
+homeassistant/config.alloy
+homeassistant/.storage/
+homeassistant/*.db*
+homeassistant/*.log*
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/

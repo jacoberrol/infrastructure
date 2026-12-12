@@ -1,0 +1,32 @@
+default:
+  - name: ''
+card:
+  type: 'custom:bubble-card'
+  card_type: button
+  button_type: state
+  entity: '[[entity]]'
+  name: '[[name]]'
+  show_state: true
+  columns: 2
+  card_layout: large
+  styles: |
+    .bubble-button-background {
+        background-color: ${state < 10 ? 'var(--error-color)' : state < 30 ? 'var (--warning-color)' : ''};
+    }
+    .bubble-icon-container {
+      background-image: conic-gradient({state < 10 ? 'var(--error-color)' : state < 30 ? 'var(--warning-color)' : 'var(--success-color)'} ${state}%, transparent ${state}%}) !important;
+      postion: relative;
+    }
+    .bubble-icon-container::before {
+      background-color: var(--bubble-button-icon-background-color, var(--bubble-icon-background-color, var(--bubble-secondary-background-color, var(--card-background-color, var(--ha-card-background)))));
+      content: " ";
+      position: absolute;
+      top 2px;
+      left 2px;
+      bottom 2px;
+      right 2px;
+    }
+    .bubble-icon {
+      color: ${state < 10 ? 'var(--error-color)' : state < 30 ? 'var(--warning-color)' : ''} !important;
+      opacity: 0.6 !important;
+    }

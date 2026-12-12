@@ -1,0 +1,29 @@
+default:
+  - name: 'Thermostat'
+card:
+  type: custom:bubble-card
+  card_type: climate
+  entity: '[[entity]]'
+  name: '[[name]]'
+  show_state: true
+  columns: 4
+  card_layout: large
+  sub_button:
+    - name: HVAC modes menu
+      select_attribute: hvac_modes
+      show_arrow: false
+  styles: |
+    .bubble-color-background {
+      background-color: ${ hass.states['[[entity]]'].state === 'heat' ? hass.states['[[entity]]'].attributes.temperature > hass.states['[[temperature]]'].state ? "var(--warning-color)" : "transparent" : "transparent" } !important;
+      opacity: 1!important;
+    }
+    .bubble-state::after {
+      content: " - ${hass.states['[[entity]]'].attributes.current_temperature} °C";
+      margin-left: 4px;
+    }
+    .bubble-sub-button.background-on {
+      background-color: var(--card-background-color, var(--ha-card-background));
+    }
+    .bubble-icon {
+      color: ${ hass.states['[[entity]]'].state === 'off' ? "var(--info-color)" : "" } !important;
+    }

@@ -1,0 +1,13 @@
+[project]
+name = "hactl"
+version = "0.1.0"
+description = "Manage Home Assistant /config from git"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+hactl = "hactl.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

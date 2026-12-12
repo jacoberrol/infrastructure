@@ -1,0 +1,22 @@
+play_turntable:
+  sequence:
+  - action: media_player.media_stop
+    metadata: {}
+    data: {}
+    target:
+      floor_id: main_floor
+  - action: media_player.volume_set
+    metadata: {}
+    data:
+      volume_level: 0.13
+    target:
+      area_id: living_room
+  - action: media_player.play_media
+    metadata: {}
+    data:
+      media_content_id: x-rincon-stream:RINCON_48A6B821860A01400
+      media_content_type: music
+    target:
+      entity_id: media_player.living_room
+  alias: Play Turntable
+  description: ''
