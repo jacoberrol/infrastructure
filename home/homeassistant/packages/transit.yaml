@@ -6,10 +6,13 @@
 #
 # Stop IDs are direction-specific: these are the eastbound (toward East Side)
 # stops. The westbound stops at the same corners are 940040 -> 405353.
-# The entity stays sensor.gtfs_sensor (no name set): the dashboard uses it.
+# The name is pinned so the entity stays sensor.gtfs_sensor (the dashboard
+# uses it). Without one, HA names it after the agency and stop IDs once it
+# finds a departure.
 
 sensor:
   - platform: gtfs
+    name: GTFS Sensor
     origin: 405565
     destination: 403620
     data: gtfs_m.zip
