@@ -39,7 +39,7 @@ def write_custom_components() -> int:
     if res.returncode != 0:
         print(res.stderr, file=sys.stderr)
         return res.returncode
-    header = "# Installed via HACS on the device; recorded by `hactl pull`, not deployed.\n"
+    header = "# Installed via the Marketplace (formerly HACS) on the device; recorded by `hactl pull`, not deployed.\n"
     (LOCAL_DIR / "custom_components.txt").write_text(header + res.stdout)
     return 0
 
