@@ -20,10 +20,18 @@ ssh root@100.95.148.7
 Use the IP, not the name `homeassistant`: `known_hosts` has the host key under
 the IP. Authorized keys are managed in the add-on's Configuration UI
 (Settings > Add-ons > SSH > Configuration). Keys added under `/etc/ssh` are
-wiped when the add-on restarts.
+wiped when the add-on restarts. Only the owner's personal key is authorized;
+the old CI deploy key was removed when the visualizer was retired, and nothing
+in CI connects to the device.
 
-The retired visualizer repo (`jacoberrol/visualizer`) used to deploy to
-`/config/www/` from CI with its own deploy key and Tailscale OAuth client.
+Off the tailnet but on the home network, connect to the device's LAN address
+instead (`HACTL_HOST=root@<lan-ip>` for hactl and the `sense/` scripts), after
+adding the LAN address to `known_hosts` with the same host key.
+
+To change the add-on's options from its own shell, use the Supervisor API
+(`/addons/<slug>/options`) and restart it through Core
+(`hassio.addon_restart`). The Supervisor refuses to let the add-on update or
+restart itself directly.
 
 ## Layout
 
