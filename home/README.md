@@ -4,6 +4,9 @@ Home Assistant configuration as code, for the Home Assistant Green.
 
 - `homeassistant/` mirrors the git-managed subset of `/config` on the device.
 - `hactl/` is a small Python CLI that syncs that subset with the device over SSH.
+- `sense/` has physical checks that use the Mac's camera and microphone to
+  confirm a light or speaker really responds (see `sense/README.md` for the
+  `imagesnap` / `sox` toolchain).
 
 ## Connecting to the device
 
