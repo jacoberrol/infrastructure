@@ -6,6 +6,8 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    # No longer used by any config, but the state still holds the removed
+    # tls_certificate data source until the next apply. Remove after that.
     tls = {
       source  = "hashicorp/tls"
       version = "~> 4.0"
