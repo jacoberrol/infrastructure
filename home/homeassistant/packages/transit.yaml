@@ -1,6 +1,8 @@
 # Transit: next eastbound M57 from West End Av/W 61 St to E 57 St/Madison Av,
-# from the MTA Manhattan bus GTFS feed in /config/gtfs/ (~600MB once HA builds
-# its sqlite cache; not managed in git).
+# from the MTA Manhattan bus GTFS feed in /config/gtfs/ (not managed in git).
+# shell/gtfs_refresh.py cuts the feed down to the routes in its ROUTES list
+# (a few MB of sqlite instead of ~600MB); a sensor on another route needs that
+# route added there too.
 #
 # Stop IDs are direction-specific: these are the eastbound (toward East Side)
 # stops. The westbound stops at the same corners are 940040 -> 405353.
