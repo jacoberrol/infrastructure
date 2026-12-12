@@ -8,6 +8,7 @@ microphone to observe the room directly.
 | Script | Checks | Uses |
 |---|---|---|
 | `light_check.py` | A light (or a switch driving one) turns off and on from HA | camera |
+| `tone_check.py` | A speaker plays sound when HA tells it to | microphone |
 
 ## Toolchain
 
@@ -74,3 +75,34 @@ Tips:
   measured ~142 off and ~220 on with the shades backlit at midday.
 - Calibration itself switches the light, so it only succeeds if HA control is
   at least mostly working. If it exits 2, check the light from HA by hand.
+
+## tone_check.py
+
+```
+python3 tone_check.py media_player.living_room
+python3 tone_check.py media_player.living_room media_player.kitchen media_player.living_room_soundbar
+```
+
+1. **Tone.** Generates a 4 s 1 kHz sine with sox and uploads it to
+   `/config/www/sense/tone_1k.wav` on the device. Speakers fetch audio from
+   HA, so it's served at `http://<HA LAN address>:8123/local/sense/tone_1k.wav`.
+   `/config/www` isn't managed by hactl.
+2. **Per speaker, one at a time.** Records 10 s; 2 s in, asks HA to play the
+   tone as an **announcement** at volume 25 (`--volume`). Sonos plays
+   announcements over whatever is on and then restores it, so queues, groups
+   and volume are left alone.
+3. **Score.** Band-passes the recording to 950-1050 Hz. The baseline is the
+   quieter of the silence before and after the tone; the score is the
+   3rd-loudest 1 s window, which the 4 s tone fills but a cough or a word
+   doesn't. 3x or more counts as heard.
+
+Raises the Mac's input volume to 80 for the run and restores it. Exits 0 if
+every speaker was heard, 1 otherwise. Recordings are kept (`--out`).
+
+Tips:
+- Expect ~10x for a speaker across the room and ~20x for one near the laptop
+  (living room Sonos, kitchen and soundbar measured 11x / 11x / 20x from the
+  dining table).
+- Talking during a run is fine; continuous music near 1 kHz isn't.
+- Speakers that don't support announcements (non-Sonos) may reject the call;
+  that shows as `HA rejected`.
