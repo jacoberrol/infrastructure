@@ -11,17 +11,20 @@ Connection settings: HACTL_HOST, HACTL_PORT, HACTL_SSH_KEY (see hactl.device).
 
 import argparse
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
 from hactl import check, deploy, device
+from hactl.sync import format_itemized
 
 LOCAL_DIR = Path(__file__).resolve().parents[3] / "homeassistant"
 
 
 def cmd_pull(_: argparse.Namespace) -> int:
     """Copy managed files from the device into git (device is only read)."""
-    rc = device.rsync(f"{device.HOST}:{device.REMOTE_DIR}/", f"{LOCAL_DIR}/").returncode
+    rc = show(device.rsync(f"{device.HOST}:{device.REMOTE_DIR}/", f"{LOCAL_DIR}/",
+                           capture=True))
     if rc == 0:
         rc = write_custom_components()
     return rc
@@ -46,8 +49,17 @@ def write_custom_components() -> int:
 
 def cmd_diff(_: argparse.Namespace) -> int:
     """Show what a deploy would change on the device (dry run, nothing written)."""
-    return device.rsync(f"{LOCAL_DIR}/", f"{device.HOST}:{device.REMOTE_DIR}/",
-                        "--dry-run").returncode
+    return show(device.rsync(f"{LOCAL_DIR}/", f"{device.HOST}:{device.REMOTE_DIR}/",
+                             "--dry-run", capture=True))
+
+
+def show(res: subprocess.CompletedProcess) -> int:
+    """Print rsync's itemized changes, summarising timestamp-only files."""
+    if text := format_itemized(res.stdout):
+        print(text)
+    if res.stderr:
+        print(res.stderr, end="", file=sys.stderr)
+    return res.returncode
 
 
 def cmd_check(_: argparse.Namespace) -> int:
