@@ -41,12 +41,12 @@ jobs:
       - id: find
         run: |
           set -euo pipefail
-          # Same rule as terraform.yml: a stack is a directory under aws/ with
+          # Same rule as terraform.yml: a stack is a directory under aws/ (or grafana/) with
           # .tf files that is not nested inside another stack.
-          dirs=$(git ls-files 'aws/*.tf' 'aws/**/*.tf' | xargs -n1 dirname | sort -u)
+          dirs=$(git ls-files 'aws/*.tf' 'aws/**/*.tf' 'grafana/*.tf' 'grafana/**/*.tf' | xargs -n1 dirname | sort -u)
           every=$(while read -r dir; do
             parent=$(dirname "$dir"); nested=false
-            while [ "$parent" != "." ] && [ "$parent" != "aws" ]; do
+            while [ "$parent" != "." ] && [ "$parent" != "aws" ] && [ "$parent" != "grafana" ]; do
               if grep -qx "$parent" <<<"$dirs"; then nested=true; break; fi
               parent=$(dirname "$parent")
             done
@@ -65,6 +65,10 @@ jobs:
       fail-fast: false
       matrix:
         stack: ${{ fromJSON(needs.stacks.outputs.all) }}
+    env:
+      # Only the grafana/ stack gets the Grafana Cloud token.
+      GRAFANA_URL: ${{ startsWith(matrix.stack, 'grafana') && vars.GRAFANA_URL || '' }}
+      GRAFANA_AUTH: ${{ startsWith(matrix.stack, 'grafana') && secrets.GRAFANA_AUTH || '' }}
     defaults:
       run:
         working-directory: ${{ matrix.stack }}
@@ -94,7 +98,7 @@ jobs:
           code=${PIPESTATUS[0]}
           case "$code" in
             0) verdict="no drift" ;;
-            2) verdict="DRIFT: AWS no longer matches the code" ;;
+            2) verdict="DRIFT: the live config no longer matches the code" ;;
             *) verdict="ERROR: plan failed" ;;
           esac
           {
