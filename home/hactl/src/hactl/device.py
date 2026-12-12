@@ -42,6 +42,14 @@ def remote(command: str, capture: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run([*ssh_base(), HOST, command], capture_output=capture, text=True)
 
 
+def core_api_get(path: str) -> str:
+    """Shell snippet that GETs from the Core REST API through the Supervisor proxy."""
+    return (
+        'curl -sf -H "Authorization: Bearer $SUPERVISOR_TOKEN" '
+        f"http://supervisor/core/api/{path}"
+    )
+
+
 def core_api_post(path: str) -> str:
     """Shell snippet that POSTs to the Core REST API through the Supervisor proxy."""
     return (
