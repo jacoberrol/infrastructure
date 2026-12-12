@@ -2,24 +2,41 @@
 # Automation/scene ids are the originals from the UI; keep them stable so
 # entity ids and history carry over.
 
+# The lights that presence and dusk automations switch together. An old-style
+# group because it mixes switches and a light; homeassistant.turn_on/off/toggle
+# fan out to each member. Both hallway switches are listed: they are two
+# TP-Link HS210s on the hallway circuit (#20), and setting both to the same
+# state is harmless.
+group:
+  main_lights:
+    name: Main Lights
+    entities:
+      - switch.hallway_light
+      - switch.hallway_light_2
+      - switch.kitchen_switch
+      - light.living_room
+
+# Pressed from the Overview dashboard.
+input_button:
+  all_lights:
+    name: All Lights
+    icon: mdi:lightbulb-group
+
 automation:
   - id: '1761009775119'
     alias: All Lights
-    description: Toggle all main lights from the "All Lights" button helper.
+    description: Toggle the main lights from the "All Lights" button helper.
     triggers:
       - trigger: state
-        entity_id:
-          - input_button.all_lights
-    conditions: []
+        entity_id: input_button.all_lights
     actions:
-      - action: switch.toggle
+      # Everything off if anything is on, otherwise everything on, so the
+      # lights never end up out of step. (homeassistant.toggle would expand
+      # the group and flip each member separately.)
+      - action: >-
+          homeassistant.turn_{{ 'off' if is_state('group.main_lights', 'on') else 'on' }}
         target:
-          entity_id:
-            - switch.hallway_light
-            - switch.kitchen_switch
-      - action: light.toggle
-        target:
-          entity_id: light.living_room
+          entity_id: group.main_lights
     mode: single
 
   - id: '1764016556779'
@@ -27,8 +44,7 @@ automation:
     description: Turn the main lights on at dusk if anyone is home.
     triggers:
       - trigger: numeric_state
-        entity_id:
-          - sun.sun
+        entity_id: sun.sun
         attribute: elevation
         below: -2
     conditions:
@@ -41,14 +57,9 @@ automation:
             entity_id: person.oliver_johnson
             zone: zone.home
     actions:
-      - action: switch.turn_on
+      - action: homeassistant.turn_on
         target:
-          entity_id:
-            - switch.hallway_light_2
-            - switch.kitchen_switch
-      - action: light.turn_on
-        target:
-          entity_id: light.living_room
+          entity_id: group.main_lights
     mode: single
 
 scene:
@@ -58,6 +69,7 @@ scene:
     entities:
       switch.kitchen_switch: 'off'
       switch.hallway_light: 'off'
+      switch.hallway_light_2: 'off'
       light.master_bedroom: 'off'
       light.living_room: 'off'
 
@@ -66,6 +78,7 @@ scene:
     icon: mdi:account-wrench
     entities:
       switch.hallway_light: 'off'
+      switch.hallway_light_2: 'off'
       switch.kitchen_switch: 'off'
       light.living_room:
         state: 'on'

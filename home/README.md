@@ -33,8 +33,8 @@ one package and can mix any domains):
 
 | Package | Contents |
 |---|---|
-| `lighting.yaml` | All Lights button, Lights In Dark, scenes Lights Out and Secret Mode |
-| `presence.yaml` | Enter / Exit (lights follow people arriving and leaving) |
+| `lighting.yaml` | Main Lights group, All Lights button (helper + automation), Lights In Dark, scenes Lights Out and Secret Mode |
+| `presence.yaml` | Enter / Exit: Main Lights follow people arriving and leaving |
 | `media.yaml` | Play Turntable script |
 | `transit.yaml` | GTFS next-departure sensor |
 | `monitoring.yaml` | Prometheus endpoint (scraped by Grafana Alloy) |
@@ -50,7 +50,7 @@ scenes to their entity ids and history.
 
 Synced (see `hactl/src/hactl/sync.py`, the single source of truth):
 `configuration.yaml`, `automations.yaml`, `scripts.yaml`, `scenes.yaml`,
-`packages/`, `blueprints/`, `themes/`, `streamline_templates/`, `.HA_VERSION`.
+`packages/`, `blueprints/`, `themes/`, `.HA_VERSION`.
 
 Never touched by hactl:
 
