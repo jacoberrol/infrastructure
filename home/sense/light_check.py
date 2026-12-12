@@ -2,6 +2,9 @@
 """Physically verify that Home Assistant can switch a light, using the Mac's camera.
 
     python3 light_check.py light.living_room [--cycles 3]
+    python3 light_check.py switch.kitchen_switch
+
+Works for any `light.*` or `switch.*` entity that drives a visible light.
 
 1. Calibrate: twice, turn the light off and take a frame, then on and take a
    frame. The patch that brightens most in both pairs is the bulb, and the
@@ -52,7 +55,8 @@ def ha_api(method: str, path: str, body: dict | None = None) -> str:
 
 
 def set_light(entity: str, state: str) -> None:
-    ha_api("POST", f"services/light/turn_{state}", {"entity_id": entity})
+    domain = entity.split(".")[0]  # light.turn_on, switch.turn_on, ...
+    ha_api("POST", f"services/{domain}/turn_{state}", {"entity_id": entity})
 
 
 def ha_state(entity: str) -> str:
@@ -101,7 +105,7 @@ def find_bulb(pairs) -> tuple[int, int, float]:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("entity")
+    p.add_argument("entity", help="light.* or switch.* entity id")
     p.add_argument("--cycles", type=int, default=3)
     p.add_argument("--out", type=Path, default=Path(tempfile.mkdtemp(prefix="light_check-")))
     a = p.parse_args()

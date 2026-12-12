@@ -7,7 +7,7 @@ microphone to observe the room directly.
 
 | Script | Checks | Uses |
 |---|---|---|
-| `light_check.py` | A light turns off and on from HA | camera |
+| `light_check.py` | A light (or a switch driving one) turns off and on from HA | camera |
 
 ## Toolchain
 
@@ -49,6 +49,7 @@ a denied camera fails in `imagesnap`.
 
 ```
 python3 light_check.py light.living_room --cycles 3
+python3 light_check.py switch.kitchen_switch     # smart wall switch
 ```
 
 1. **Calibrate.** Twice, turns the light off and on through HA, taking a frame
@@ -64,8 +65,11 @@ the light. Frames are kept (`--out`, default a temp dir) so failures can be
 looked at.
 
 Tips:
-- Frame the bulb itself (or a surface it lights strongly), keep people out of
-  frame, and don't move the laptop during a run.
+- Frame the bulb itself, or a surface it lights strongly (for a recessed
+  ceiling light, the area under it), and don't move the laptop during a run.
+  Someone moving in the background is fine; someone blocking the light isn't.
+- The laptop can be turned to face a different light between runs: the bulb is
+  found again on every run.
 - Daylight is fine as long as the bulb is visible. The living room lamp
   measured ~142 off and ~220 on with the shades backlit at midday.
 - Calibration itself switches the light, so it only succeeds if HA control is
