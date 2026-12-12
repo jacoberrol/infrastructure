@@ -12,7 +12,8 @@ barely register in that narrow band; a speaker in the room is typically 10x+.
 
 The tone is generated with sox and uploaded to /config/www/sense/tone_1k.wav on
 the device (served at http://<HA LAN address>:8123/local/sense/tone_1k.wav),
-since the speaker fetches it from HA itself. That path is not managed by hactl.
+since the speaker fetches it from HA itself, and deleted again at the end
+(unless --keep-tone). That path is not managed by hactl.
 
 Raises the Mac's input volume for the run and restores it afterwards.
 
@@ -85,6 +86,12 @@ def upload_tone(workdir: Path) -> None:
     ssh(f"mkdir -p {shlex.quote(str(Path(DEVICE_TONE).parent))} && cat > {shlex.quote(DEVICE_TONE)}", wav.read_bytes())
 
 
+def remove_tone() -> None:
+    """Delete the tone, and its folder if nothing else is in it."""
+    d = shlex.quote(str(Path(DEVICE_TONE).parent))
+    ssh(f"rm -f {shlex.quote(DEVICE_TONE)}; rmdir {d} 2>/dev/null; true")
+
+
 def band_rms(wav: Path, start: float, length: float) -> float:
     """RMS amplitude of the recording within +-50 Hz of the tone."""
     out = subprocess.run(
@@ -142,12 +149,13 @@ def main() -> int:
     p.add_argument("--volume", type=int, default=25, help="announcement volume, 0-100 (default 25)")
     p.add_argument("--ha-url", help="base URL the speakers use to reach HA (default: its LAN address)")
     p.add_argument("--input-volume", type=int, default=80, help="Mac input volume during the run (restored after)")
+    p.add_argument("--keep-tone", action="store_true", help="leave the tone file on the device afterwards")
     p.add_argument("--out", type=Path, default=Path(tempfile.mkdtemp(prefix="tone_check-")))
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
 
-    upload_tone(a.out)
     url = (a.ha_url or ha_lan_url()).rstrip("/") + "/local/" + DEVICE_TONE.removeprefix("/config/www/")
+    upload_tone(a.out)
 
     original = input_volume()
     set_input_volume(a.input_volume)
@@ -159,6 +167,8 @@ def main() -> int:
             failed += not check(entity, url, a.volume, a.out)
     finally:
         set_input_volume(original)
+        if not a.keep_tone:
+            remove_tone()
     print(f"recordings: {a.out}")
     return 1 if failed else 0
 

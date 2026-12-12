@@ -86,7 +86,8 @@ python3 tone_check.py media_player.living_room media_player.kitchen media_player
 1. **Tone.** Generates a 4 s 1 kHz sine with sox and uploads it to
    `/config/www/sense/tone_1k.wav` on the device. Speakers fetch audio from
    HA, so it's served at `http://<HA LAN address>:8123/local/sense/tone_1k.wav`.
-   `/config/www` isn't managed by hactl.
+   It's deleted again at the end of the run, even after a failure
+   (`--keep-tone` leaves it). `/config/www` isn't managed by hactl.
 2. **Per speaker, one at a time.** Records 10 s; 2 s in, asks HA to play the
    tone as an **announcement** at volume 25 (`--volume`). Sonos plays
    announcements over whatever is on and then restores it, so queues, groups
