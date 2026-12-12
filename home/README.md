@@ -64,11 +64,44 @@ Never touched by hactl:
 
 ```
 cd home/hactl
-uv run hactl pull     # device -> git (read-only on the device)
-uv run hactl diff     # what a deploy would change (dry run)
-uv run hactl check    # phase 3
-uv run hactl deploy   # phase 3
+uv run hactl pull       # device -> git (read-only on the device)
+uv run hactl diff       # what a deploy would change (dry run)
+uv run hactl check      # validate locally with HA's own checker (no device access)
+uv run hactl deploy     # check, back up, sync, verify on device, reload
+uv run hactl rollback   # restore the latest deploy backup and reload
 ```
 
 Set `HACTL_SSH_KEY` if the key isn't in your ssh-agent; `HACTL_HOST` and
 `HACTL_PORT` override the defaults.
+
+### Workflow
+
+1. Edit files under `homeassistant/packages/`, run `hactl check`, commit.
+2. `hactl deploy`. It refuses to run if `homeassistant/` has uncommitted
+   changes or the device's HA version differs from `.HA_VERSION`, shows the
+   files that will change and asks before touching anything.
+3. If something misbehaves: `hactl rollback`.
+
+`hactl check` runs `hass --script check_config` from the exact HA version in
+`.HA_VERSION` (via `uvx`, Python >= 3.14.2), against a copy of the config with
+`secrets.yaml` generated from `secrets.example.yaml`, so every `!secret` you
+use must be listed there. HA's checker exits 0 when an automation or script is
+invalid (it only logs `ERROR` and disables it), so hactl treats any `ERROR`
+line as a failure. CI (`.github/workflows/home-assistant.yml`) runs the same
+check on every PR that touches `home/`.
+
+### What deploy does on the device
+
+- Backs up the managed files to `/config/.hactl/backups/<timestamp>.tgz`
+  (keeps the last 10; these are included in HA's own backups).
+- Syncs the managed files (`.HA_VERSION` is pull-only: HA writes it).
+- Runs `ha core check`; if that fails, restores the backup and stops.
+- Calls `homeassistant.reload_all` through the Supervisor API, which reloads
+  YAML for automations, scripts, scenes, templates, etc. Reloading does not
+  run automations. Changes that need a full restart (new integrations,
+  `configuration.yaml` top-level changes) need `--restart`.
+
+### Upgrading Home Assistant
+
+Run `hactl check` against the new version before upgrading by temporarily
+editing `.HA_VERSION`, fix anything it reports, upgrade, then `hactl pull`.

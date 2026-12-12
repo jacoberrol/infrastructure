@@ -1,51 +1,27 @@
 """hactl: manage Home Assistant /config from git.
 
-Connection defaults can be overridden with environment variables:
-  HACTL_HOST     ssh destination (default root@100.95.148.7, the HA Green on Tailscale)
-  HACTL_PORT     ssh port (default 22)
-  HACTL_SSH_KEY  private key path (default: none, use ssh-agent / ~/.ssh/config)
+  pull      device -> git (read-only on the device)
+  diff      what a deploy would change on the device (dry run)
+  check     validate locally with HA's own checker (never touches the device)
+  deploy    check, back up, sync, verify on device, reload
+  rollback  restore a backup made by deploy
+
+Connection settings: HACTL_HOST, HACTL_PORT, HACTL_SSH_KEY (see hactl.device).
 """
 
 import argparse
-import os
 import shlex
-import subprocess
 import sys
 from pathlib import Path
 
-from hactl.sync import filter_args
+from hactl import check, deploy, device
 
 LOCAL_DIR = Path(__file__).resolve().parents[3] / "homeassistant"
-REMOTE_DIR = "/config"
-
-HOST = os.environ.get("HACTL_HOST", "root@100.95.148.7")
-PORT = os.environ.get("HACTL_PORT", "22")
-SSH_KEY = os.environ.get("HACTL_SSH_KEY")
-
-
-def ssh_base() -> list[str]:
-    cmd = ["ssh", "-o", "BatchMode=yes", "-p", PORT]
-    if SSH_KEY:
-        cmd += ["-i", os.path.expanduser(SSH_KEY)]
-    return cmd
-
-
-def rsync(src: str, dst: str, *extra: str) -> int:
-    cmd = [
-        "rsync", "-rlt", "--omit-dir-times", "--itemize-changes", "--checksum", "--delete",
-        "-e", shlex.join(ssh_base()),
-        *filter_args(), *extra, src, dst,
-    ]
-    return subprocess.call(cmd)
-
-
-def remote(command: str) -> subprocess.CompletedProcess:
-    return subprocess.run([*ssh_base(), HOST, command], capture_output=True, text=True)
 
 
 def cmd_pull(_: argparse.Namespace) -> int:
     """Copy managed files from the device into git (device is only read)."""
-    rc = rsync(f"{HOST}:{REMOTE_DIR}/", f"{LOCAL_DIR}/")
+    rc = device.rsync(f"{device.HOST}:{device.REMOTE_DIR}/", f"{LOCAL_DIR}/").returncode
     if rc == 0:
         rc = write_custom_components()
     return rc
@@ -59,7 +35,7 @@ def write_custom_components() -> int:
         "    d = json.load(open(m))\n"
         "    print(d['domain'], d.get('version', '?'), d.get('documentation', ''))\n"
     )
-    res = remote(f"python3 -c {shlex.quote(script)}")
+    res = device.remote(f"python3 -c {shlex.quote(script)}")
     if res.returncode != 0:
         print(res.stderr, file=sys.stderr)
         return res.returncode
@@ -70,29 +46,43 @@ def write_custom_components() -> int:
 
 def cmd_diff(_: argparse.Namespace) -> int:
     """Show what a deploy would change on the device (dry run, nothing written)."""
-    return rsync(f"{LOCAL_DIR}/", f"{HOST}:{REMOTE_DIR}/", "--dry-run")
+    return device.rsync(f"{LOCAL_DIR}/", f"{device.HOST}:{device.REMOTE_DIR}/",
+                        "--dry-run").returncode
 
 
 def cmd_check(_: argparse.Namespace) -> int:
-    """Validate the git config with HA's own checker on the device (not yet implemented)."""
-    print("hactl check: not implemented yet (phase 3)", file=sys.stderr)
-    return 2
+    """Validate the config locally with HA's own checker (no device access)."""
+    return check.run(LOCAL_DIR)
 
 
-def cmd_deploy(_: argparse.Namespace) -> int:
-    """Check, push managed files, and reload (not yet implemented)."""
-    print("hactl deploy: not implemented yet (phase 3)", file=sys.stderr)
-    return 2
+def cmd_deploy(args: argparse.Namespace) -> int:
+    """Check, back up, sync, verify on the device, then reload (or --restart)."""
+    return deploy.run(LOCAL_DIR, yes=args.yes, restart=args.restart,
+                      allow_dirty=args.allow_dirty)
+
+
+def cmd_rollback(args: argparse.Namespace) -> int:
+    """Restore a deploy backup on the device (latest by default) and reload."""
+    return deploy.rollback(args.backup, yes=args.yes)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="hactl", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(required=True)
-    for name, fn in [("pull", cmd_pull), ("diff", cmd_diff),
-                     ("check", cmd_check), ("deploy", cmd_deploy)]:
+    for name, fn in [("pull", cmd_pull), ("diff", cmd_diff), ("check", cmd_check),
+                     ("deploy", cmd_deploy), ("rollback", cmd_rollback)]:
         p = sub.add_parser(name, help=fn.__doc__)
         p.set_defaults(func=fn)
+        if name in ("deploy", "rollback"):
+            p.add_argument("-y", "--yes", action="store_true", help="don't ask to confirm")
+        if name == "deploy":
+            p.add_argument("--restart", action="store_true",
+                           help="restart Core instead of reloading YAML")
+            p.add_argument("--allow-dirty", action="store_true",
+                           help="deploy uncommitted changes")
+        if name == "rollback":
+            p.add_argument("backup", nargs="?", help="backup file name (default: latest)")
     args = parser.parse_args()
     sys.exit(args.func(args))
 

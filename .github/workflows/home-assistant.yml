@@ -1,0 +1,38 @@
+name: home-assistant
+
+# Validates the Home Assistant config in home/ with HA's own config checker,
+# pinned to the version the device runs (home/homeassistant/.HA_VERSION).
+# Check only: deploys are manual (`hactl deploy` from a laptop on the tailnet),
+# so this workflow needs no secrets and never contacts the device.
+
+on:
+  pull_request:
+    paths:
+      - "home/**"
+      - ".github/workflows/home-assistant.yml"
+  push:
+    branches: [main]
+    paths:
+      - "home/**"
+      - ".github/workflows/home-assistant.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Home Assistant config check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: home/hactl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Unit tests
+        run: uv run pytest -q
+
+      - name: Config check
+        run: uv run hactl check
