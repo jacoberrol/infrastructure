@@ -2,8 +2,8 @@
 
 Anything not matched by MANAGED is never read from or written to the device.
 In particular: secrets.yaml, .storage/, databases, logs, www/ (static files,
-not managed here), custom_components/ (owned by HACS), gtfs/ (600MB of transit
-data) and config.alloy (contains plaintext credentials).
+not managed here), custom_components/ (owned by HACS), gtfs/ (transit
+feed data) and config.alloy (contains plaintext credentials).
 """
 
 # rsync include patterns, relative to /config. A trailing "/***" means the
