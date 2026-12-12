@@ -17,6 +17,7 @@ MANAGED = [
     "/packages/***",
     "/blueprints/***",
     "/themes/***",
+    "/shell/***",
 ]
 
 # Git-only files living next to the managed ones (secrets.example.yaml,

@@ -44,7 +44,7 @@ one package and can mix any domains):
 | `lighting.yaml` | Main Lights group, All Lights button (helper + automation), Lights In Dark, scenes Lights Out and Secret Mode |
 | `presence.yaml` | Enter / Exit: Main Lights follow people arriving and leaving |
 | `media.yaml` | Play Turntable script |
-| `transit.yaml` | GTFS next-departure sensor |
+| `transit.yaml` | GTFS next-departure sensor (eastbound M57), weekly feed refresh via `shell/gtfs_refresh.py` |
 | `monitoring.yaml` | Prometheus endpoint (scraped by Grafana Alloy) |
 | `health.yaml` | Device health check every 15 min (availability + no-op command), `sensor.device_health`, push on change |
 | `bubble_card.yaml` | Template sensor that stores Bubble Card modules |
@@ -58,7 +58,8 @@ scenes to their entity ids and history.
 
 Synced (see `hactl/src/hactl/sync.py`, the single source of truth):
 `configuration.yaml`, `automations.yaml`, `scripts.yaml`, `scenes.yaml`,
-`packages/`, `blueprints/`, `themes/`, `.HA_VERSION`.
+`packages/`, `blueprints/`, `themes/`, `shell/` (scripts run by `shell_command`),
+`.HA_VERSION`.
 
 Never touched by hactl:
 

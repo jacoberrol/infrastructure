@@ -1,8 +1,51 @@
-# Transit: next departure between two stops, from the GTFS feed in /config/gtfs/
-# (the feed data is ~600MB and is not managed in git).
+# Transit: next eastbound M57 from West End Av/W 61 St to E 57 St/Madison Av,
+# from the MTA Manhattan bus GTFS feed in /config/gtfs/ (~600MB once HA builds
+# its sqlite cache; not managed in git).
+#
+# Stop IDs are direction-specific: these are the eastbound (toward East Side)
+# stops. The westbound stops at the same corners are 940040 -> 405353.
+# The entity stays sensor.gtfs_sensor (no name set): the dashboard uses it.
 
 sensor:
   - platform: gtfs
-    origin: 405353
-    destination: 940040
+    origin: 405565
+    destination: 403620
     data: gtfs_m.zip
+
+# MTA replaces the feed every few months and each one only covers its own
+# service period. Check weekly; when a newer feed covers today, the script
+# swaps it in and deletes the sqlite cache, and HA restarts to rebuild it.
+shell_command:
+  gtfs_refresh: python3 /config/shell/gtfs_refresh.py
+
+automation:
+  - id: gtfs_feed_refresh
+    alias: GTFS feed refresh
+    description: Weekly MTA feed update for the transit sensor (shell/gtfs_refresh.py).
+    mode: single
+    triggers:
+      - trigger: time
+        at: "03:30:00"
+    conditions:
+      - condition: time
+        weekday: mon
+    actions:
+      - action: shell_command.gtfs_refresh
+        response_variable: refresh
+        continue_on_error: true
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ (refresh.stdout | default('')).startswith('updated') }}"
+            sequence:
+              - action: homeassistant.restart
+          - conditions:
+              - condition: template
+                value_template: "{{ refresh is not defined or refresh.returncode != 0 }}"
+            sequence:
+              - action: notify.mobile_app_jacobs_iphone_2
+                data:
+                  title: "Home: transit feed refresh failed"
+                  message: >-
+                    {{ (refresh.stdout if refresh is defined else 'no output') | truncate(200) }}
+                    The bus sensor goes unknown once the current feed expires.
