@@ -93,6 +93,27 @@ rest:
 
 template:
   - sensor:
+      # Glanceable versions for phone widgets. Both re-render every minute
+      # (they use now()) and when the next bus changes.
+      - name: M57 next bus in
+        unique_id: m57_next_bus_in
+        icon: mdi:bus-clock
+        unit_of_measurement: min
+        state: >-
+          {% set t = states('sensor.m57_next_bus') %}
+          {% if t in ['unknown', 'unavailable', 'none', ''] %}{{ none }}
+          {% else %}{{ [((as_datetime(t) - now()).total_seconds() / 60) | round(0) | int, 0] | max }}{% endif %}
+      - name: M57 glance
+        unique_id: m57_glance
+        icon: mdi:bus
+        state: >-
+          {% set t = states('sensor.m57_next_bus') %}
+          {% if t in ['unknown', 'unavailable', 'none', ''] %}no buses
+          {% else %}
+            {% set m = ((as_datetime(t) - now()).total_seconds() / 60) | round(0) | int %}
+            {% set d = states('sensor.m57_next_bus_distance') %}
+            {{ 'due' if m <= 0 else m ~ ' min' }}{{ ' · ' ~ d if d not in ['none', 'unknown', 'unavailable', ''] else '' }}
+          {% endif %}
       # "approaching", "at stop", "2 stops away", "0.6 miles away", ...
       - name: M57 next bus distance
         unique_id: m57_next_bus_distance
