@@ -54,3 +54,110 @@ automation:
                   message: >-
                     {{ (refresh.stdout if refresh is defined else 'no output') | truncate(200) }}
                     The bus sensor goes unknown once the current feed expires.
+
+# Live M57 arrivals at West End Av/W 61 St (eastbound) from MTA Bus Time
+# (SIRI stop monitoring). The GTFS sensor above is the timetable; this is
+# where the buses actually are. The API key lives in secrets.yaml
+# (mta_bustime_key). Bus Time asks clients not to poll more than every 30 s.
+rest:
+  - resource: https://bustime.mta.info/api/siri/stop-monitoring.json
+    params:
+      key: !secret mta_bustime_key
+      version: "2"
+      OperatorRef: MTA
+      MonitoringRef: "405565"
+      LineRef: MTA NYCT_M57
+      MaximumStopVisits: "2"
+    scan_interval: 30
+    timeout: 20
+    sensor:
+      # Predicted arrival of the next bus. Attributes: VehicleRef and
+      # MonitoredCall (AimedArrivalTime = schedule, ArrivalProximityText,
+      # NumberOfStopsAway, ...).
+      - name: M57 next bus
+        unique_id: m57_next_bus
+        device_class: timestamp
+        value_template: >-
+          {% set v = value_json.Siri.ServiceDelivery.StopMonitoringDelivery[0].MonitoredStopVisit | default([]) %}
+          {{ v[0].MonitoredVehicleJourney.MonitoredCall.ExpectedArrivalTime | default(none) if v else none }}
+        json_attributes_path: "$.Siri.ServiceDelivery.StopMonitoringDelivery[0].MonitoredStopVisit[0].MonitoredVehicleJourney"
+        json_attributes:
+          - VehicleRef
+          - MonitoredCall
+      - name: M57 following bus
+        unique_id: m57_following_bus
+        device_class: timestamp
+        value_template: >-
+          {% set v = value_json.Siri.ServiceDelivery.StopMonitoringDelivery[0].MonitoredStopVisit | default([]) %}
+          {{ v[1].MonitoredVehicleJourney.MonitoredCall.ExpectedArrivalTime | default(none) if v | count > 1 else none }}
+
+template:
+  - sensor:
+      # "approaching", "at stop", "2 stops away", "0.6 miles away", ...
+      - name: M57 next bus distance
+        unique_id: m57_next_bus_distance
+        icon: mdi:bus-clock
+        state: >-
+          {{ (state_attr('sensor.m57_next_bus', 'MonitoredCall') or {}).get('ArrivalProximityText', 'none') }}
+        attributes:
+          stops_away: >-
+            {{ (state_attr('sensor.m57_next_bus', 'MonitoredCall') or {}).get('NumberOfStopsAway') }}
+          scheduled: >-
+            {{ (state_attr('sensor.m57_next_bus', 'MonitoredCall') or {}).get('AimedArrivalTime') }}
+
+  # Arrival log. When the next bus changes to a different vehicle, the
+  # previous one has passed the stop (polling every 30 s, so the time is
+  # within about 30 s). History keeps every arrival; delay is against the
+  # timetable (positive = late).
+  - triggers:
+      - trigger: state
+        entity_id: sensor.m57_next_bus
+        attribute: VehicleRef
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.attributes.VehicleRef is not none
+             and trigger.to_state is not none
+             and trigger.from_state.attributes.VehicleRef != trigger.to_state.attributes.VehicleRef }}
+    sensor:
+      - name: M57 last arrival
+        unique_id: m57_last_arrival
+        icon: mdi:bus-stop
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes:
+          vehicle: "{{ trigger.from_state.attributes.VehicleRef | replace('MTA NYCT_', '') }}"
+          scheduled: >-
+            {{ (trigger.from_state.attributes.MonitoredCall or {}).get('AimedArrivalTime') }}
+          delay_minutes: >-
+            {% set a = (trigger.from_state.attributes.MonitoredCall or {}).get('AimedArrivalTime') %}
+            {{ ((now() - as_datetime(a)).total_seconds() / 60) | round(1) if a else none }}
+      # Numeric versions for metrics (Prometheus -> Grafana, and HA long-term
+      # statistics). Each changes only when a bus passes.
+      - name: M57 arrivals
+        unique_id: m57_arrivals
+        icon: mdi:counter
+        state_class: total_increasing
+        state: "{{ (this.state | int(0)) + 1 }}"
+      - name: M57 arrival delay
+        unique_id: m57_arrival_delay
+        icon: mdi:bus-alert
+        unit_of_measurement: min
+        state_class: measurement
+        state: >-
+          {% set a = (trigger.from_state.attributes.MonitoredCall or {}).get('AimedArrivalTime') %}
+          {{ ((now() - as_datetime(a)).total_seconds() / 60) | round(1) if a else none }}
+      # Minutes since the previous bus. Gaps over 2 hours (overnight, outages)
+      # are left out so they don't swamp the chart.
+      - name: M57 headway
+        unique_id: m57_headway
+        icon: mdi:timer-sand
+        unit_of_measurement: min
+        state_class: measurement
+        state: >-
+          {% set prev = this.attributes.get('last_arrival') if this is defined else none %}
+          {% set gap = ((now() - as_datetime(prev)).total_seconds() / 60) if prev else none %}
+          {{ gap | round(1) if gap is not none and gap <= 120 else none }}
+        attributes:
+          last_arrival: "{{ now().isoformat() }}"
