@@ -1,8 +1,8 @@
 """The single source of truth for what hactl syncs between git and /config.
 
 Anything not matched by MANAGED is never read from or written to the device.
-In particular: secrets.yaml, .storage/, databases, logs, www/ (owned by the
-visualizer repo), custom_components/ (owned by HACS), gtfs/ (600MB of transit
+In particular: secrets.yaml, .storage/, databases, logs, www/ (static files,
+not managed here), custom_components/ (owned by HACS), gtfs/ (600MB of transit
 data) and config.alloy (contains plaintext credentials).
 """
 
