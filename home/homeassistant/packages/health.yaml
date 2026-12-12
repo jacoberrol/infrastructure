@@ -1,0 +1,164 @@
+# Device health: every 15 minutes, check that each device below is available
+# and still accepts a command. The command is a no-op: it re-sends the state
+# the device is already in (a light that's on is turned on, a speaker's volume
+# is set to its current volume), so nothing visibly or audibly changes. A
+# device fails if it's unavailable or the command raises.
+#
+# Results go to sensor.device_health (state = number failing; attributes list
+# them), which Prometheus exports to Grafana Cloud. A push goes to the phone
+# when the failing set has changed and stayed changed for 20 minutes, so a
+# single blip doesn't notify. Issue #37.
+
+script:
+  device_health_probe:
+    alias: Device health probe
+    description: >-
+      Send one device a no-op command. Returns {ok: true} if it's available
+      and the command didn't raise; raises (or returns ok false) otherwise.
+    mode: parallel
+    max: 20
+    fields:
+      entity_id:
+        description: Entity to probe
+        required: true
+        selector:
+          entity:
+            multiple: false
+    sequence:
+      - variables:
+          domain: "{{ entity_id.split('.')[0] }}"
+          s: "{{ states(entity_id) }}"
+      - if:
+          - condition: template
+            value_template: "{{ s in ['unavailable', 'unknown'] }}"
+        then:
+          - variables:
+              result: {ok: false, reason: "{{ s }}"}
+          - stop: Device not available
+            response_variable: result
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ domain in ['light', 'switch'] }}"
+            sequence:
+              # turn_on with no other data keeps brightness and colour.
+              - action: "{{ domain }}.turn_{{ 'on' if s == 'on' else 'off' }}"
+                target:
+                  entity_id: "{{ entity_id }}"
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ domain == 'media_player'
+                     and state_attr(entity_id, 'volume_level') is number }}
+            sequence:
+              - action: media_player.volume_set
+                target:
+                  entity_id: "{{ entity_id }}"
+                data:
+                  volume_level: "{{ state_attr(entity_id, 'volume_level') }}"
+        default:
+          # Nothing safe to send: ask the integration to refresh instead.
+          - action: homeassistant.update_entity
+            target:
+              entity_id: "{{ entity_id }}"
+      - variables:
+          result: {ok: true}
+      - stop: Probe passed
+        response_variable: result
+
+automation:
+  - id: device_health_check
+    alias: Device health check
+    description: Probe every monitored device and record which ones failed.
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: /15
+    variables:
+      # The devices to monitor. Leave out group entities (Hue rooms), devices
+      # that are often legitimately off the network (portable speakers, the
+      # TV when off), and anything known stale.
+      devices:
+        - light.living_room
+        - light.master_bedroom
+        - switch.hallway_light
+        - switch.hallway_light_2
+        - switch.kitchen_switch
+        - media_player.living_room
+        - media_player.kitchen
+        - media_player.unnamed_room
+        - media_player.turntable
+      failing: []
+    actions:
+      - repeat:
+          for_each: "{{ devices }}"
+          sequence:
+            - variables:
+                probe: {ok: false, reason: error}
+            # continue_on_error: a command that raises leaves probe as
+            # {ok: false, reason: error} instead of stopping the whole check.
+            - action: script.device_health_probe
+              data:
+                entity_id: "{{ repeat.item }}"
+              response_variable: probe
+              continue_on_error: true
+            - if:
+                - condition: template
+                  value_template: "{{ not probe.ok }}"
+              then:
+                - variables:
+                    failing: "{{ failing + [repeat.item ~ ' (' ~ probe.reason ~ ')'] }}"
+      - event: device_health_result
+        event_data:
+          failing: "{{ failing }}"
+          checked: "{{ devices | count }}"
+
+  - id: device_health_notify
+    alias: Device health notify
+    description: Push when the set of failing devices changes and stays changed for 20 minutes.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.device_health
+        attribute: failing
+        for: "00:20:00"
+    variables:
+      before: "{{ (trigger.from_state.attributes.failing if trigger.from_state else []) or [] }}"
+      after: "{{ trigger.to_state.attributes.failing or [] }}"
+      # Compare by entity id; the reason in brackets can change between runs.
+      before_ids: "{{ before | map('regex_replace', ' \\(.*$', '') | list }}"
+      after_ids: "{{ after | map('regex_replace', ' \\(.*$', '') | list }}"
+      new: >-
+        {% set ns = namespace(items=[]) %}
+        {% for f in after if f.split(' (')[0] not in before_ids %}
+          {% set ns.items = ns.items + [f] %}
+        {% endfor %}
+        {{ ns.items }}
+      recovered: "{{ before_ids | reject('in', after_ids) | list }}"
+    conditions:
+      - condition: template
+        value_template: "{{ new | count > 0 or recovered | count > 0 }}"
+    actions:
+      - action: notify.mobile_app_jacobs_iphone
+        data:
+          title: >-
+            {{ 'Home: ' ~ (after | count) ~ ' device(s) failing' if after | count > 0
+               else 'Home: all devices healthy' }}
+          message: >-
+            {% if new %}Failing: {{ new | join(', ') }}.{% endif %}
+            {% if recovered %}Recovered: {{ recovered | join(', ') }}.{% endif %}
+
+template:
+  - triggers:
+      - trigger: event
+        event_type: device_health_result
+    sensor:
+      - name: Device health
+        unique_id: device_health
+        icon: mdi:heart-pulse
+        state_class: measurement
+        state: "{{ trigger.event.data.failing | count }}"
+        attributes:
+          failing: "{{ trigger.event.data.failing }}"
+          checked: "{{ trigger.event.data.checked }}"
+          checked_at: "{{ now().isoformat() }}"

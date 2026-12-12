@@ -38,6 +38,7 @@ one package and can mix any domains):
 | `media.yaml` | Play Turntable script |
 | `transit.yaml` | GTFS next-departure sensor |
 | `monitoring.yaml` | Prometheus endpoint (scraped by Grafana Alloy) |
+| `health.yaml` | Device health check every 15 min (availability + no-op command), `sensor.device_health`, push on change |
 | `bubble_card.yaml` | Template sensor that stores Bubble Card modules |
 
 `automations.yaml`, `scripts.yaml` and `scenes.yaml` are kept empty. Anything
