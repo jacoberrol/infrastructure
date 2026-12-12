@@ -14,9 +14,9 @@ automation:
     actions:
       - action: switch.toggle
         target:
-          device_id:
-            - 8e0b4b296edaee072643d039f86fb0d2
-            - 6a343b5d65cab0aa85dc0fcc08c7a49f
+          entity_id:
+            - switch.hallway_light
+            - switch.kitchen_switch
       - action: light.toggle
         target:
           entity_id: light.living_room

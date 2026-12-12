@@ -39,7 +39,7 @@ SSH_KEY = os.environ.get("HACTL_SSH_KEY")
 W, H = 480, 270  # analysis resolution (frames are downscaled to this)
 PATCH = 8  # bulb patch size at analysis resolution
 MIN_CONTRAST = 30  # on/off brightness gap below which calibration fails
-SETTLE = 3.0  # seconds to wait after a command before looking
+SETTLE = 3.0  # default seconds to wait after a command before looking
 
 
 def ha_api(method: str, path: str, body: dict | None = None) -> str:
@@ -107,6 +107,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("entity", help="light.* or switch.* entity id")
     p.add_argument("--cycles", type=int, default=3)
+    p.add_argument("--settle", type=float, default=SETTLE, help="seconds to wait after each command (raise for cloud integrations)")
     p.add_argument("--out", type=Path, default=Path(tempfile.mkdtemp(prefix="light_check-")))
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
@@ -116,7 +117,7 @@ def main() -> int:
         frames = []
         for state in ("off", "on"):
             set_light(a.entity, state)
-            time.sleep(SETTLE)
+            time.sleep(a.settle)
             frames.append(capture(a.out / f"calib{n}-{state}.jpg"))
         pairs.append(tuple(frames))
     x, y, gap = find_bulb(pairs)
@@ -133,7 +134,7 @@ def main() -> int:
     for i in range(1, a.cycles + 1):
         for want in ("off", "on"):
             set_light(a.entity, want)
-            time.sleep(SETTLE)
+            time.sleep(a.settle)
             lum = patch_mean(capture(a.out / f"cycle{i}-{want}.jpg"), x, y)
             seen = "on" if lum > threshold else "off"
             state = ha_state(a.entity)
