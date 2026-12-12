@@ -45,5 +45,9 @@ export GRAFANA_URL=https://<stack>.grafana.net GRAFANA_AUTH=<token> TF_VAR_alert
 terraform init && terraform plan
 ```
 
+Merges to main that touch `grafana/**` apply it (the push trigger in
+`.github/workflows/terraform.yml` lists both `aws/**` and `grafana/**`; a new
+top-level stack directory needs adding there too).
+
 State is in the same S3 bucket as the AWS stacks (`grafana/terraform.tfstate`),
 so a local run also needs AWS credentials (`aws sso login`).

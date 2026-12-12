@@ -17,6 +17,7 @@ on:
     branches: [main]
     paths:
       - "aws/**"
+      - "grafana/**"
 
 permissions:
   contents: read
