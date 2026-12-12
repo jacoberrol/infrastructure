@@ -112,6 +112,14 @@ check on every PR that touches `home/`.
   YAML for automations, scripts, scenes, templates, etc. Reloading does not
   run automations. Changes that need a full restart (new integrations,
   `configuration.yaml` top-level changes) need `--restart`.
+- Before any of that, without `--restart`, deploy refuses if the config sets
+  up an integration Core hasn't loaded: a top-level key in
+  `configuration.yaml` or a package (say `group:`) whose domain isn't among
+  the loaded components (`GET /api/config`). `reload_all` can't start a new
+  integration, so the deploy would succeed but its entities wouldn't appear.
+  It names the integrations and asks you to rerun with `--restart`. Domains
+  that `default_config` or a UI integration already loaded (`input_number`,
+  `light`, ...) reload fine and don't trigger this.
 
 ### Upgrading Home Assistant
 

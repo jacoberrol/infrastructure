@@ -4,7 +4,9 @@ Steps, stopping at the first failure:
   1. refuse if homeassistant/ has uncommitted changes (what's deployed is
      always a commit)
   2. local config check (hactl check)
-  3. dry run: show exactly which files would change, then ask to confirm
+  3. dry run: show exactly which files would change; without --restart,
+     refuse if the config sets up an integration Core hasn't loaded
+     (reloading can't start it); then ask to confirm
   4. back up the managed files on the device to /config/.hactl/backups/
   5. rsync the managed files
   6. `ha core check` on the device; if it fails, restore the backup
@@ -18,7 +20,7 @@ import sys
 import time
 from pathlib import Path
 
-from hactl import check, device
+from hactl import check, device, domains
 from hactl.sync import format_itemized, managed_names, parse_itemized
 
 BACKUP_DIR = ".hactl/backups"
@@ -60,6 +62,18 @@ def restore(name: str) -> bool:
     return remote_ok(cmd, "Restore")
 
 
+def unloaded_domains(config_dir: Path) -> list[str] | None:
+    """Domains the config sets up that Core hasn't loaded (None on error)."""
+    res = device.remote(device.core_api_get("config"))
+    try:
+        loaded = domains.loaded_domains(res.stdout)
+    except (ValueError, KeyError, TypeError):
+        print(f"Can't read the loaded integrations from Core (is it running?)\n"
+              f"{res.stderr}Rerun with --restart to deploy anyway.", file=sys.stderr)
+        return None
+    return domains.not_loaded(domains.config_domains(config_dir), loaded)
+
+
 def run(config_dir: Path, *, yes: bool, restart: bool, allow_dirty: bool) -> int:
     if git_dirty(config_dir) and not allow_dirty:
         print("homeassistant/ has uncommitted changes; commit first "
@@ -93,6 +107,14 @@ def run(config_dir: Path, *, yes: bool, restart: bool, allow_dirty: bool) -> int
 
     print("\nFiles that will change on the device:")
     print(format_itemized(dry.stdout, indent="  "))
+    if not restart:
+        new = unloaded_domains(config_dir)
+        if new is None:
+            return 1
+        if new:
+            print(f"\n{domains.restart_message(new)}\nNothing was changed.",
+                  file=sys.stderr)
+            return 1
     needs_restart = any(c in RESTART_HINTS for c in changes)
     apply = "restart Home Assistant Core" if restart else "reload YAML config"
     if needs_restart and not restart:
