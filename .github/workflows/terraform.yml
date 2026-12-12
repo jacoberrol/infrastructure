@@ -60,14 +60,14 @@ jobs:
         run: |
           set -euo pipefail
 
-          # A stack is a directory under aws/ that holds .tf files and is not
+          # A stack is a directory under aws/ (or grafana/) that holds .tf files and is not
           # inside another stack. Nested directories belong to the stack above
           # them, so a .tf file dropped into e.g. dns/zones/ can never become
           # its own stack and be applied with the admin role.
-          dirs=$(git ls-files 'aws/*.tf' 'aws/**/*.tf' | xargs -n1 dirname | sort -u)
+          dirs=$(git ls-files 'aws/*.tf' 'aws/**/*.tf' 'grafana/*.tf' 'grafana/**/*.tf' | xargs -n1 dirname | sort -u)
           every=$(while read -r dir; do
             parent=$(dirname "$dir"); nested=false
-            while [ "$parent" != "." ] && [ "$parent" != "aws" ]; do
+            while [ "$parent" != "." ] && [ "$parent" != "aws" ] && [ "$parent" != "grafana" ]; do
               if grep -qx "$parent" <<<"$dirs"; then nested=true; break; fi
               parent=$(dirname "$parent")
             done
@@ -123,6 +123,9 @@ jobs:
     env:
       # Plans reach member accounts through a read-only role.
       TF_VAR_assume_role_arn: arn:aws:iam::141353495183:role/terraform-plan
+      # Only the grafana/ stack gets the Grafana Cloud token.
+      GRAFANA_URL: ${{ startsWith(matrix.stack, 'grafana') && vars.GRAFANA_URL || '' }}
+      GRAFANA_AUTH: ${{ startsWith(matrix.stack, 'grafana') && secrets.GRAFANA_AUTH || '' }}
     defaults:
       run:
         working-directory: ${{ matrix.stack }}
@@ -188,6 +191,10 @@ jobs:
       max-parallel: 1
       matrix:
         stack: ${{ fromJSON(needs.stacks.outputs.infra) }}
+    env:
+      # Only the grafana/ stack gets the Grafana Cloud token.
+      GRAFANA_URL: ${{ startsWith(matrix.stack, 'grafana') && vars.GRAFANA_URL || '' }}
+      GRAFANA_AUTH: ${{ startsWith(matrix.stack, 'grafana') && secrets.GRAFANA_AUTH || '' }}
     defaults:
       run:
         working-directory: ${{ matrix.stack }}
