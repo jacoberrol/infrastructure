@@ -184,3 +184,86 @@ template:
           {{ gap | round(1) if gap is not none and gap <= 120 else none }}
         attributes:
           last_arrival: "{{ now().isoformat() }}"
+
+# Morning commute: the next M57 as an iPhone Live Activity (lock screen and
+# Dynamic Island), weekdays 06:00-09:00. The countdown ticks on the phone
+# (chronometer); HA refreshes it every 2 minutes and when the next bus
+# changes, silently. iOS throttles frequent updates, so don't go faster.
+# Needs the companion app's Live Activities (beta): Settings > Live Activities.
+script:
+  m57_live_activity:
+    alias: M57 Live Activity update
+    description: Start or update the M57 Live Activity on the phone (same tag updates in place).
+    mode: queued
+    max: 2
+    sequence:
+      - variables:
+          t: "{{ states('sensor.m57_next_bus') }}"
+          has_bus: "{{ t not in ['unknown', 'unavailable', 'none', ''] }}"
+      - if:
+          - condition: template
+            value_template: "{{ has_bus }}"
+        then:
+          - action: notify.mobile_app_jacobs_iphone_2
+            data:
+              title: M57
+              message: "{{ states('sensor.m57_glance') }}"
+              data:
+                tag: m57-bus
+                live_update: true
+                silent: true
+                chronometer: true
+                when: "{{ as_timestamp(t) | int }}"
+                when_relative: false
+                notification_icon: mdi:bus
+        else:
+          - action: notify.mobile_app_jacobs_iphone_2
+            data:
+              title: M57
+              message: no buses
+              data:
+                tag: m57-bus
+                live_update: true
+                silent: true
+                notification_icon: mdi:bus
+
+automation:
+  - id: m57_live_activity
+    alias: M57 Live Activity (weekday mornings)
+    description: Next-bus countdown on the phone 06:00-09:00 on weekdays.
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: time
+        at: "06:00:00"
+        id: start
+      - trigger: time_pattern
+        minutes: /2
+        id: refresh
+      - trigger: state
+        entity_id: sensor.m57_next_bus
+        attribute: VehicleRef
+        id: refresh
+      - trigger: time
+        at: "09:00:00"
+        id: end
+    conditions:
+      - condition: time
+        weekday: [mon, tue, wed, thu, fri]
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: end
+            sequence:
+              - action: notify.mobile_app_jacobs_iphone_2
+                data:
+                  message: clear_notification
+                  data:
+                    tag: m57-bus
+          - conditions:
+              - condition: time
+                after: "06:00:00"
+                before: "09:00:00"
+            sequence:
+              - action: script.m57_live_activity
