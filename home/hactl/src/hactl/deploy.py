@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 from hactl import check, device
-from hactl.sync import managed_names, parse_itemized
+from hactl.sync import format_itemized, managed_names, parse_itemized
 
 BACKUP_DIR = ".hactl/backups"
 KEEP_BACKUPS = 10
@@ -92,8 +92,7 @@ def run(config_dir: Path, *, yes: bool, restart: bool, allow_dirty: bool) -> int
         return 0
 
     print("\nFiles that will change on the device:")
-    print("\n".join(f"  {line}" for line in dry.stdout.splitlines()
-                    if line.split(maxsplit=1)[-1] in changes))
+    print(format_itemized(dry.stdout, indent="  "))
     needs_restart = any(c in RESTART_HINTS for c in changes)
     apply = "restart Home Assistant Core" if restart else "reload YAML config"
     if needs_restart and not restart:
