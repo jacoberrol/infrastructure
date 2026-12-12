@@ -1,0 +1,8 @@
+# Transit: next departure between two stops, from the GTFS feed in /config/gtfs/
+# (the feed data is ~600MB and is not managed in git).
+
+sensor:
+  - platform: gtfs
+    origin: 405353
+    destination: 940040
+    data: gtfs_m.zip
