@@ -133,3 +133,31 @@ template:
           delay_minutes: >-
             {% set a = (trigger.from_state.attributes.MonitoredCall or {}).get('AimedArrivalTime') %}
             {{ ((now() - as_datetime(a)).total_seconds() / 60) | round(1) if a else none }}
+      # Numeric versions for metrics (Prometheus -> Grafana, and HA long-term
+      # statistics). Each changes only when a bus passes.
+      - name: M57 arrivals
+        unique_id: m57_arrivals
+        icon: mdi:counter
+        state_class: total_increasing
+        state: "{{ (this.state | int(0)) + 1 }}"
+      - name: M57 arrival delay
+        unique_id: m57_arrival_delay
+        icon: mdi:bus-alert
+        unit_of_measurement: min
+        state_class: measurement
+        state: >-
+          {% set a = (trigger.from_state.attributes.MonitoredCall or {}).get('AimedArrivalTime') %}
+          {{ ((now() - as_datetime(a)).total_seconds() / 60) | round(1) if a else none }}
+      # Minutes since the previous bus. Gaps over 2 hours (overnight, outages)
+      # are left out so they don't swamp the chart.
+      - name: M57 headway
+        unique_id: m57_headway
+        icon: mdi:timer-sand
+        unit_of_measurement: min
+        state_class: measurement
+        state: >-
+          {% set prev = this.attributes.get('last_arrival') if this is defined else none %}
+          {% set gap = ((now() - as_datetime(prev)).total_seconds() / 60) if prev else none %}
+          {{ gap | round(1) if gap is not none and gap <= 120 else none }}
+        attributes:
+          last_arrival: "{{ now().isoformat() }}"
