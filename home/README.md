@@ -59,7 +59,7 @@ Never touched by hactl:
 | `secrets.yaml` | Stays on the device; key names are in `secrets.example.yaml` |
 | `.storage/` | UI-owned state (integrations, devices, entities, dashboards) |
 | `*.db*`, logs | Runtime state (recorder history, Zigbee network) |
-| `www/` | Static files served at `/local/` (leftovers from the retired visualizer); not managed here |
+| `www/` | Static files served at `/local/`: `community/` (Lovelace cards installed by HACS) and files uploaded by tools such as `sense/`; not managed here |
 | `custom_components/` | Installed by HACS; versions recorded in `custom_components.txt` |
 | `gtfs/` | ~600MB transit feed data |
 | `config.alloy` | Grafana Alloy config with plaintext credentials |
