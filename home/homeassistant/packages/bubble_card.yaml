@@ -1,0 +1,14 @@
+# Storage for Bubble Card Modules (a HACS dashboard card). The card fires an
+# event when modules are saved; this trigger-based sensor persists them.
+
+template:
+  - trigger:
+      - trigger: event
+        event_type: bubble_card_update_modules
+    sensor:
+      - name: "Bubble Card Modules"
+        state: "saved"
+        icon: "mdi:puzzle"
+        attributes:
+          modules: "{{ trigger.event.data.modules }}"
+          last_updated: "{{ trigger.event.data.last_updated }}"

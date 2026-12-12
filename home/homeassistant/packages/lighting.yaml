@@ -1,0 +1,81 @@
+# Lighting: manual toggles, dusk behaviour and lighting scenes.
+# Automation/scene ids are the originals from the UI; keep them stable so
+# entity ids and history carry over.
+
+automation:
+  - id: '1761009775119'
+    alias: All Lights
+    description: Toggle all main lights from the "All Lights" button helper.
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_button.all_lights
+    conditions: []
+    actions:
+      - action: switch.toggle
+        target:
+          device_id:
+            - 8e0b4b296edaee072643d039f86fb0d2
+            - 6a343b5d65cab0aa85dc0fcc08c7a49f
+      - action: light.toggle
+        target:
+          entity_id: light.living_room
+    mode: single
+
+  - id: '1764016556779'
+    alias: Lights In Dark
+    description: Turn the main lights on at dusk if anyone is home.
+    triggers:
+      - trigger: numeric_state
+        entity_id:
+          - sun.sun
+        attribute: elevation
+        below: -2
+    conditions:
+      - condition: or
+        conditions:
+          - condition: zone
+            entity_id: person.jacob_johnson
+            zone: zone.home
+          - condition: zone
+            entity_id: person.oliver_johnson
+            zone: zone.home
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id:
+            - switch.hallway_light_2
+            - switch.kitchen_switch
+      - action: light.turn_on
+        target:
+          entity_id: light.living_room
+    mode: single
+
+scene:
+  - id: '1760933753787'
+    name: Lights Out
+    icon: mdi:lightbulb
+    entities:
+      switch.kitchen_switch: 'off'
+      switch.hallway_light: 'off'
+      light.master_bedroom: 'off'
+      light.living_room: 'off'
+
+  - id: '1763848195643'
+    name: Secret Mode
+    icon: mdi:account-wrench
+    entities:
+      switch.hallway_light: 'off'
+      switch.kitchen_switch: 'off'
+      light.living_room:
+        state: 'on'
+        brightness: 255
+        color_mode: xy
+        xy_color: [0.682, 0.303]
+        effect: 'off'
+      light.master_bedroom:
+        state: 'on'
+        brightness: 255
+        color_mode: xy
+        xy_color: [0.6915, 0.3083]
+        effect: 'off'

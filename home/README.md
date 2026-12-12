@@ -22,6 +22,26 @@ wiped when the add-on restarts.
 The visualizer repo (`jacoberrol/visualizer`) deploys to `/config/www/` from
 CI with its own deploy key and Tailscale OAuth client.
 
+## Layout
+
+Automations, scripts and scenes are edited in code only, grouped by feature in
+`homeassistant/packages/` (loaded with `!include_dir_named`, so each file is
+one package and can mix any domains):
+
+| Package | Contents |
+|---|---|
+| `lighting.yaml` | All Lights button, Lights In Dark, scenes Lights Out and Secret Mode |
+| `presence.yaml` | Enter / Exit (lights follow people arriving and leaving) |
+| `media.yaml` | Visualizer (Fire TV kiosk), Play Turntable script |
+| `transit.yaml` | GTFS next-departure sensor |
+| `monitoring.yaml` | Prometheus endpoint (scraped by Grafana Alloy) |
+| `bubble_card.yaml` | Template sensor that stores Bubble Card modules |
+
+`automations.yaml`, `scripts.yaml` and `scenes.yaml` are kept empty. Anything
+created in the UI lands there, so `hactl pull` shows it as drift to move into a
+package. Keep the original `id`s when moving things: they tie automations and
+scenes to their entity ids and history.
+
 ## What is managed here
 
 Synced (see `hactl/src/hactl/sync.py`, the single source of truth):

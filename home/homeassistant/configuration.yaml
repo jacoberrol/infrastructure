@@ -1,32 +1,18 @@
 # Loads default set of integrations. Do not remove.
 default_config:
 
+homeassistant:
+  # Everything else lives in packages/, one file per feature. Each file can
+  # define any mix of automations, scripts, scenes, sensors, etc.
+  packages: !include_dir_named packages
+
 # Load frontend themes from the themes folder
 frontend:
   themes: !include_dir_merge_named themes
 
+# Automations, scripts and scenes are managed in code (packages/). These files
+# stay as empty includes so anything created in the UI lands somewhere visible
+# to `hactl pull` and shows up as drift, rather than failing to save.
 automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml
-
-# enable prometheus
-prometheus:
-
-sensor:
-  - platform: gtfs
-    origin: 405353
-    destination: 940040
-    data: gtfs_m.zip
-
-# Storage for Bubble Card Modules
-template:
-  - trigger:
-      - trigger: event
-        event_type: bubble_card_update_modules
-    sensor:
-      - name: "Bubble Card Modules"
-        state: "saved"
-        icon: "mdi:puzzle"
-        attributes:
-          modules: "{{ trigger.event.data.modules }}"
-          last_updated: "{{ trigger.event.data.last_updated }}"

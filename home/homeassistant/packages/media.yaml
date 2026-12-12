@@ -1,0 +1,47 @@
+# Media: turntable playback and the "Now Playing" visualizer on the Fire TV
+# (the visualizer page itself is deployed by the jacoberrol/visualizer repo).
+
+automation:
+  - id: '1774829649506'
+    alias: Visualizer
+    description: When the living room starts playing, wake the Fire TV and open Fully Kiosk.
+    triggers:
+      - trigger: state
+        entity_id:
+          - media_player.living_room
+        from:
+        to:
+          - playing
+    conditions: []
+    actions:
+      - action: media_player.turn_on
+        target:
+          entity_id: media_player.fire_tv_192_168_4_174
+      - delay:
+          seconds: 5
+      - action: androidtv.adb_command
+        target:
+          device_id: 8bea7c981063880f6d6d0d435cc17686
+        data:
+          command: '"am start -n de.ozerov.fully/.FullyKioskActivity"'
+    mode: single
+
+script:
+  play_turntable:
+    alias: Play Turntable
+    description: Stop everything on the main floor and play the turntable line-in on the living room speakers.
+    sequence:
+      - action: media_player.media_stop
+        target:
+          floor_id: main_floor
+      - action: media_player.volume_set
+        data:
+          volume_level: 0.13
+        target:
+          area_id: living_room
+      - action: media_player.play_media
+        data:
+          media_content_id: x-rincon-stream:RINCON_48A6B821860A01400
+          media_content_type: music
+        target:
+          entity_id: media_player.living_room

@@ -1,0 +1,4 @@
+# Monitoring: expose metrics at /api/prometheus. Scraped by Grafana Alloy
+# (/config/config.alloy on the device, not managed here: it holds credentials).
+
+prometheus:
