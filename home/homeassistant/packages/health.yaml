@@ -139,7 +139,7 @@ automation:
       - condition: template
         value_template: "{{ new | count > 0 or recovered | count > 0 }}"
     actions:
-      - action: notify.mobile_app_jacobs_iphone
+      - action: notify.mobile_app_jacobs_iphone_2
         data:
           title: >-
             {{ 'Home: ' ~ (after | count) ~ ' device(s) failing' if after | count > 0

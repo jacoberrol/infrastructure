@@ -8,11 +8,13 @@ script:
       - action: media_player.media_stop
         target:
           floor_id: main_floor
+      # Only the Sonos: the living_room area also holds the Echo, the TV and
+      # Music Assistant's copies of the speakers.
       - action: media_player.volume_set
         data:
           volume_level: 0.13
         target:
-          area_id: living_room
+          entity_id: media_player.living_room
       - action: media_player.play_media
         data:
           media_content_id: x-rincon-stream:RINCON_48A6B821860A01400

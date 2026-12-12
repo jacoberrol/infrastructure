@@ -1,4 +1,6 @@
-# Presence: lights follow people arriving and leaving home.
+# Presence: lights follow people arriving and leaving home. Only these two
+# people count; other person entities (phones that rarely report, the kiosk
+# and metrics service users) are deliberately left out.
 
 automation:
   - id: '1764032480445'
@@ -6,23 +8,15 @@ automation:
     description: Turn the main lights on when someone arrives home.
     triggers:
       - trigger: zone
-        entity_id: person.jacob_johnson
+        entity_id:
+          - person.jacob_johnson
+          - person.oliver_johnson
         zone: zone.home
         event: enter
-      - trigger: zone
-        entity_id: person.oliver_johnson
-        zone: zone.home
-        event: enter
-    conditions: []
     actions:
-      - action: light.turn_on
+      - action: homeassistant.turn_on
         target:
-          entity_id: light.living_room
-      - action: switch.turn_on
-        target:
-          entity_id:
-            - switch.hallway_light_2
-            - switch.kitchen_switch
+          entity_id: group.main_lights
     mode: single
 
   - id: '1763941360369'
@@ -30,35 +24,28 @@ automation:
     description: Turn everything off when the last person leaves home.
     triggers:
       - trigger: zone
-        entity_id: person.jacob_johnson
-        zone: zone.home
-        event: leave
-      - trigger: zone
-        entity_id: person.oliver_johnson
+        entity_id:
+          - person.jacob_johnson
+          - person.oliver_johnson
         zone: zone.home
         event: leave
     conditions:
-      - condition: and
+      # "not" passes only if none of its conditions are true: nobody is home.
+      - condition: not
         conditions:
-          - condition: not
-            conditions:
-              - condition: zone
-                entity_id: person.jacob_johnson
-                zone: zone.home
-          - condition: not
-            conditions:
-              - condition: zone
-                entity_id: person.oliver_johnson
-                zone: zone.home
+          - condition: zone
+            entity_id: person.jacob_johnson
+            zone: zone.home
+          - condition: zone
+            entity_id: person.oliver_johnson
+            zone: zone.home
     actions:
       - action: light.turn_off
         target:
           area_id:
             - master_bedroom
             - living_room
-      - action: switch.turn_off
+      - action: homeassistant.turn_off
         target:
-          entity_id:
-            - switch.hallway_light_2
-            - switch.kitchen_switch
+          entity_id: group.main_lights
     mode: single
