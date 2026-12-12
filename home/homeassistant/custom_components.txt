@@ -1,3 +1,2 @@
-# Installed via HACS on the device; recorded by `hactl pull`, not deployed.
+# Installed via the Marketplace (formerly HACS) on the device; recorded by `hactl pull`, not deployed.
 battery_notes 2.10.11 https://andrew-codechimp.github.io/HA-Battery-Notes/
-hacs 2.0.5 https://hacs.xyz/docs/use/
