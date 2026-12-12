@@ -19,8 +19,8 @@ the IP. Authorized keys are managed in the add-on's Configuration UI
 (Settings > Add-ons > SSH > Configuration). Keys added under `/etc/ssh` are
 wiped when the add-on restarts.
 
-The visualizer repo (`jacoberrol/visualizer`) deploys to `/config/www/` from
-CI with its own deploy key and Tailscale OAuth client.
+The retired visualizer repo (`jacoberrol/visualizer`) used to deploy to
+`/config/www/` from CI with its own deploy key and Tailscale OAuth client.
 
 ## Layout
 
@@ -32,7 +32,7 @@ one package and can mix any domains):
 |---|---|
 | `lighting.yaml` | All Lights button, Lights In Dark, scenes Lights Out and Secret Mode |
 | `presence.yaml` | Enter / Exit (lights follow people arriving and leaving) |
-| `media.yaml` | Visualizer (Fire TV kiosk), Play Turntable script |
+| `media.yaml` | Play Turntable script |
 | `transit.yaml` | GTFS next-departure sensor |
 | `monitoring.yaml` | Prometheus endpoint (scraped by Grafana Alloy) |
 | `bubble_card.yaml` | Template sensor that stores Bubble Card modules |
@@ -55,7 +55,7 @@ Never touched by hactl:
 | `secrets.yaml` | Stays on the device; key names are in `secrets.example.yaml` |
 | `.storage/` | UI-owned state (integrations, devices, entities, dashboards) |
 | `*.db*`, logs | Runtime state (recorder history, Zigbee network) |
-| `www/` | Owned by the visualizer repo |
+| `www/` | Static files served at `/local/` (leftovers from the retired visualizer); not managed here |
 | `custom_components/` | Installed by HACS; versions recorded in `custom_components.txt` |
 | `gtfs/` | ~600MB transit feed data |
 | `config.alloy` | Grafana Alloy config with plaintext credentials |
