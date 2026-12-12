@@ -2,14 +2,12 @@
 # exchange MODAL_IDENTITY_TOKEN for short-lived AWS credentials via
 # sts:AssumeRoleWithWebIdentity. No static keys anywhere.
 
-data "tls_certificate" "modal_oidc" {
-  url = "https://oidc.modal.com"
-}
-
 resource "aws_iam_openid_connect_provider" "modal" {
-  url             = "https://oidc.modal.com"
-  client_id_list  = ["oidc.modal.com"]
-  thumbprint_list = [data.tls_certificate.modal_oidc.certificates[0].sha1_fingerprint]
+  url            = "https://oidc.modal.com"
+  client_id_list = ["oidc.modal.com"]
+  # thumbprint_list deliberately omitted: AWS validates oidc.modal.com against
+  # its own trusted root CAs and populates the thumbprint itself. Pinning it
+  # here caused false drift every time Modal rotated its certificate.
 }
 
 resource "aws_iam_role" "modal_pipeline" {
