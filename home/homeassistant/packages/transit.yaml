@@ -55,6 +55,46 @@ automation:
                     {{ (refresh.stdout if refresh is defined else 'no output') | truncate(200) }}
                     The bus sensor goes unknown once the current feed expires.
 
+  - id: m57_live_activity
+    alias: M57 Live Activity (weekday mornings)
+    description: Next-bus countdown on the phone 06:00-09:00 on weekdays.
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: time
+        at: "06:00:00"
+        id: start
+      - trigger: time_pattern
+        minutes: /2
+        id: refresh
+      - trigger: state
+        entity_id: sensor.m57_next_bus
+        attribute: VehicleRef
+        id: refresh
+      - trigger: time
+        at: "09:00:00"
+        id: end
+    conditions:
+      - condition: time
+        weekday: [mon, tue, wed, thu, fri]
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: end
+            sequence:
+              - action: notify.mobile_app_jacobs_iphone_2
+                data:
+                  message: clear_notification
+                  data:
+                    tag: m57-bus
+          - conditions:
+              - condition: time
+                after: "06:00:00"
+                before: "09:00:00"
+            sequence:
+              - action: script.m57_live_activity
+
 # Live M57 arrivals at West End Av/W 61 St (eastbound) from MTA Bus Time
 # (SIRI stop monitoring). The GTFS sensor above is the timetable; this is
 # where the buses actually are. The API key lives in secrets.yaml
@@ -226,44 +266,3 @@ script:
                 live_update: true
                 silent: true
                 notification_icon: mdi:bus
-
-automation:
-  - id: m57_live_activity
-    alias: M57 Live Activity (weekday mornings)
-    description: Next-bus countdown on the phone 06:00-09:00 on weekdays.
-    mode: queued
-    max: 3
-    triggers:
-      - trigger: time
-        at: "06:00:00"
-        id: start
-      - trigger: time_pattern
-        minutes: /2
-        id: refresh
-      - trigger: state
-        entity_id: sensor.m57_next_bus
-        attribute: VehicleRef
-        id: refresh
-      - trigger: time
-        at: "09:00:00"
-        id: end
-    conditions:
-      - condition: time
-        weekday: [mon, tue, wed, thu, fri]
-    actions:
-      - choose:
-          - conditions:
-              - condition: trigger
-                id: end
-            sequence:
-              - action: notify.mobile_app_jacobs_iphone_2
-                data:
-                  message: clear_notification
-                  data:
-                    tag: m57-bus
-          - conditions:
-              - condition: time
-                after: "06:00:00"
-                before: "09:00:00"
-            sequence:
-              - action: script.m57_live_activity
